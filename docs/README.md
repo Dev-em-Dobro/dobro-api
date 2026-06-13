@@ -28,6 +28,8 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [ADR-0008 — Layout em camadas (config/integrations/seed)](./decisions/0008-folder-structure.md)
 - [ADR-0009 — Autenticação com Bearer JWT na Curseduca](./decisions/0009-curseduca-bearer-auth.md)
 - [ADR-0010 — Sincronização semanal via GitHub Actions](./decisions/0010-weekly-sync-github-actions.md)
+- [ADR-0011 — Convenções da API REST (Fase 1)](./decisions/0011-rest-api-conventions.md)
+- [ADR-0012 — Autenticação por API key (`x-api-key`)](./decisions/0012-api-key-auth.md)
 
 ### Guias práticos
 
@@ -35,6 +37,7 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [Executando o seed](./guides/seed-runbook.md)
 - [Trabalhando com Prisma](./guides/prisma-workflow.md)
 - [Cron semanal via GitHub Actions](./guides/github-actions-cron.md)
+- [Endpoints REST do gateway](./guides/api-endpoints.md)
 
 ## Como manter esta documentação
 

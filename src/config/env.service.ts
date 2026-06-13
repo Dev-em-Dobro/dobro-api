@@ -19,6 +19,10 @@ export class EnvService {
     return this.get('DOBRO_API_DATABASE_URL');
   }
 
+  get apiKeys(): string[] {
+    return this.get('DOBRO_API_KEYS');
+  }
+
   get cursedudaBaseUrl(): string {
     return this.get('CURSEDUCA_BASE_URL');
   }

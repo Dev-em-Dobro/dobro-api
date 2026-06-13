@@ -43,6 +43,7 @@ pnpm seed
 - [Integração Curseduca](./docs/architecture/curseduca-integration.md)
 - [Decisões (ADRs)](./docs/README.md#decisões-adrs)
 - [Guias práticos](./docs/README.md#guias-práticos)
+- [Endpoints REST do gateway](./docs/guides/api-endpoints.md)
 - [Cron semanal via GitHub Actions](./docs/guides/github-actions-cron.md)
 
 ## Estrutura

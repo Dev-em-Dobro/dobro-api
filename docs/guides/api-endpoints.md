@@ -1,0 +1,130 @@
+# Guia — Endpoints REST do gateway
+
+> **Base URL local**: `http://localhost:3000/api/v1`
+> **Swagger UI**: `http://localhost:3000/docs` (interativo)
+> **Schema OpenAPI**: `http://localhost:3000/docs-json`
+
+Todos os endpoints (exceto `/health`) exigem o header **`x-api-key: <chave>`** — ver [ADR-0012](../decisions/0012-api-key-auth.md).
+
+## Catálogo
+
+| Método | Rota | Descrição |
+| ------ | ---- | --------- |
+| GET | `/api/v1/health` | Healthcheck (público) |
+| GET | `/api/v1/courses` | Lista paginada de cursos |
+| GET | `/api/v1/courses/:slug` | Detalhes de um curso (sem aninhar) |
+| GET | `/api/v1/courses/:slug/tree` | Curso + módulos + aulas aninhados (heavy) |
+| GET | `/api/v1/courses/:slug/modules` | Módulos de um curso (com `lessonsCount`) |
+| GET | `/api/v1/lessons/:id` | Detalhes de uma aula |
+
+## Como rodar localmente
+
+```bash
+pnpm start:dev
+# ou (mais rápido)
+node_modules/.bin/ts-node --transpile-only -r tsconfig-paths/register src/main.ts
+```
+
+## Exemplos com curl
+
+```bash
+KEY="sua-api-key"
+BASE="http://localhost:3000/api/v1"
+
+# Lista paginada
+curl -H "x-api-key: $KEY" "$BASE/courses?limit=10&offset=0"
+
+# Curso + árvore completa (caso heavy)
+curl -H "x-api-key: $KEY" "$BASE/courses/curso-x/tree"
+
+# Apenas módulos do curso
+curl -H "x-api-key: $KEY" "$BASE/courses/curso-x/modules"
+
+# Detalhe de uma aula
+curl -H "x-api-key: $KEY" "$BASE/lessons/42"
+
+# Healthcheck (não precisa de key)
+curl "$BASE/health"
+```
+
+## Paginação
+
+Listas seguem o padrão:
+
+```jsonc
+{
+  "metadata": { "totalCount": 42, "hasMore": true, "limit": 20, "offset": 0 },
+  "data": [ /* ... */ ]
+}
+```
+
+Query params: `?limit=20&offset=0`. Validação: `limit ∈ [1, 100]`, `offset ≥ 0`.
+
+## Formato de erros
+
+```jsonc
+{
+  "statusCode": 404,
+  "error": "Not Found",
+  "message": "Curso com slug=\"x\" não encontrado",
+  "path": "/api/v1/courses/x",
+  "timestamp": "2026-06-13T18:51:32.832Z"
+}
+```
+
+Erros de validação retornam `message` como **array de strings**:
+
+```jsonc
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": ["limit must not be greater than 100"],
+  "path": "/api/v1/courses?limit=200",
+  "timestamp": "..."
+}
+```
+
+## Códigos HTTP esperados
+
+| Código | Quando |
+| ------ | ------ |
+| 200 | Sucesso |
+| 400 | Validação de input falhou (params/body inválidos) |
+| 401 | `x-api-key` ausente ou inválida |
+| 404 | Recurso não encontrado (curso/aula inexistente) |
+| 500 | Bug interno (logado, abre issue) |
+
+## Casos de uso comuns
+
+### "Quero todos os módulos e aulas de um curso pelo slug"
+
+→ **`GET /api/v1/courses/:slug/tree`**
+
+Devolve curso + módulos (ordenados) + lessons de cada módulo (ordenadas) numa única chamada. Pensado para o consumidor que precisa hidratar uma página inteira de curso.
+
+### "Quero listar cursos disponíveis"
+
+→ **`GET /api/v1/courses?limit=20&offset=0`**
+
+Não inclui módulos/aulas — só metadata. Para detalhes, use `/courses/:slug` ou `/courses/:slug/tree`.
+
+### "Quero a estrutura sem as aulas (só os módulos)"
+
+→ **`GET /api/v1/courses/:slug/modules`**
+
+Retorna módulos do curso com `lessonsCount` (quantas aulas tem cada módulo). Útil para sumários.
+
+## Documentação interativa (Swagger)
+
+Acesse `http://localhost:3000/docs`. Recursos:
+
+- Clica em "Authorize" no canto superior direito e cola sua API key uma vez — fica salvo para todas as chamadas dali pra frente (`persistAuthorization: true`).
+- "Try it out" em qualquer endpoint dispara uma chamada real.
+- Schema OpenAPI 3.0 em `/docs-json` — pronto para gerar SDK (ex: `openapi-typescript-codegen`).
+
+## Referências
+
+- [ADR-0011 — Convenções da API](../decisions/0011-rest-api-conventions.md)
+- [ADR-0012 — Auth por API key](../decisions/0012-api-key-auth.md)
+- [`src/modules/courses`](../../src/modules/courses) — implementação
+- [`src/modules/lessons`](../../src/modules/lessons) — implementação

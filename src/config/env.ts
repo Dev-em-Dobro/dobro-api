@@ -6,6 +6,17 @@ export const envSchema = z
     PORT: z.coerce.number().int().positive().default(3000),
 
     DOBRO_API_DATABASE_URL: z.string().url(),
+    // Lista de chaves válidas para o header x-api-key, separadas por vírgula.
+    // Ex: DOBRO_API_KEYS="dev-key-123,prod-key-abc"
+    DOBRO_API_KEYS: z
+      .string()
+      .min(1, 'DOBRO_API_KEYS é obrigatória (chaves separadas por vírgula)')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((k) => k.trim())
+          .filter(Boolean),
+      ),
 
     CURSEDUCA_BASE_URL: z.string().url().default('https://clas.curseduca.pro'),
     CURSEDUCA_API_KEY: z.string().min(1, 'CURSEDUCA_API_KEY é obrigatória'),

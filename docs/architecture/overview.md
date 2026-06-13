@@ -7,31 +7,40 @@ A aplicação é organizada em camadas claras, cada uma com responsabilidade ún
 ```mermaid
 flowchart TB
     subgraph Entrypoints["Entrypoints"]
-        SEED["seed.ts<br/>(CLI)"]
-        HTTP["main.ts<br/>(HTTP — Fase 1)"]
+        SEED["src/seed/seed.ts<br/>(CLI - pnpm seed)"]
+        HTTP["src/main.ts<br/>(HTTP - /api/v1)"]
     end
 
     subgraph App["AppModule"]
         CFG["ConfigModule<br/>+ Zod"]
         PRI["PrismaModule"]
+        AUTH["AuthModule<br/>ApiKeyGuard global"]
         CURS["CurseducaModule"]
         SEEDMOD["SeedModule"]
+        HEALTH["HealthModule"]
+        COURSES["CoursesModule"]
+        LESSONS["LessonsModule"]
     end
 
     subgraph External["Recursos externos"]
-        DB[("Postgres<br/>Neon")]
-        API[("Curseduca API<br/>clas.curseduca.pro")]
+        DB[("Postgres / Neon")]
+        API[("Curseduca API")]
     end
 
     SEED --> SEEDMOD
-    HTTP --> App
+    HTTP --> HEALTH
+    HTTP --> COURSES
+    HTTP --> LESSONS
+    HTTP --> AUTH
+    COURSES --> PRI
+    LESSONS --> PRI
     SEEDMOD --> CURS
     SEEDMOD --> PRI
     CURS --> API
     PRI --> DB
+    AUTH --> CFG
     SEEDMOD --> CFG
     CURS --> CFG
-    PRI --> CFG
 ```
 
 ## Componentes principais
@@ -65,6 +74,26 @@ flowchart TB
   3. Agrupa as lessons por `course.slug` → `section.title`.
   4. Persiste em **transação** por curso, com `upsert` por `curseducaId`.
 - `seed.ts` é o entrypoint CLI (`NestFactory.createApplicationContext` — não sobe HTTP).
+
+### `AuthModule` (`src/auth/`) — Fase 1
+
+- `ApiKeyGuard` registrado como `APP_GUARD` global.
+- Lê chaves de `EnvService.apiKeys` (vindas de `DOBRO_API_KEYS` no `.env`).
+- Decorator `@Public()` desliga o guard para rotas específicas (ex: `/health`).
+- Detalhes em [ADR-0012](../decisions/0012-api-key-auth.md).
+
+### Módulos de domínio (`src/modules/`) — Fase 1
+
+- **`CoursesModule`** — lista, detalhes, árvore completa e módulos de cursos.
+- **`LessonsModule`** — detalhe de uma aula com curso e módulo aninhados.
+- **`HealthModule`** — healthcheck público.
+
+Todos seguem o padrão Controller + Service + DTOs (com `@ApiProperty` para Swagger). Convenções em [ADR-0011](../decisions/0011-rest-api-conventions.md).
+
+### Filtros e validação global (`src/common/`)
+
+- `AllExceptionsFilter` — padroniza respostas de erro com `{ statusCode, error, message, path, timestamp }`.
+- `PaginationQueryDto` — base para todos os endpoints paginados.
 
 ## Fluxo do seed
 

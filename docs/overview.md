@@ -21,12 +21,14 @@ Esta fase entrega:
 
 A fase atual **não** cobre:
 
-- Endpoints HTTP do gateway (Fase 1).
-- Autenticação/autorização dos consumidores (Fase 2).
+- ~~Endpoints HTTP do gateway (Fase 1).~~ ✅ **Entregue**
+- Autenticação/autorização granular dos consumidores (Fase 2) — auth básica por API key já está em pé via [ADR-0012](./decisions/0012-api-key-auth.md).
 - Sincronização incremental (diff + webhooks) (Fase 3).
 - Cache, observabilidade e rate limit (Fase 4).
 
-> A **sincronização periódica básica** (full re-seed semanal via GitHub Actions) foi entregue como extensão da Fase 0 — ver [ADR-0010](./decisions/0010-weekly-sync-github-actions.md).
+> Marcos extra entregues como extensões:
+> - **Sync periódico semanal** via GitHub Actions — [ADR-0010](./decisions/0010-weekly-sync-github-actions.md).
+> - **Endpoints REST iniciais** com Swagger e API key — [ADR-0011](./decisions/0011-rest-api-conventions.md) + [ADR-0012](./decisions/0012-api-key-auth.md).
 
 ## Roadmap macro
 
@@ -70,3 +72,5 @@ Cada item abaixo está detalhado em um ADR — veja [`decisions/`](./decisions/)
 | 8 | Layout em camadas: `config` / `prisma` / `integrations` / `seed` | [0008](./decisions/0008-folder-structure.md) |
 | 9 | Bearer JWT como auth primária da Curseduca | [0009](./decisions/0009-curseduca-bearer-auth.md) |
 | 10 | Sync semanal via GitHub Actions schedule | [0010](./decisions/0010-weekly-sync-github-actions.md) |
+| 11 | Convenções da API REST (`/api/v1`, paginação, erros) | [0011](./decisions/0011-rest-api-conventions.md) |
+| 12 | Auth por API key (`x-api-key`) | [0012](./decisions/0012-api-key-auth.md) |
