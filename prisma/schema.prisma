@@ -1,0 +1,96 @@
+// Schema Prisma para o gateway de conteúdos da Curseduca
+// Modelagem: Course (Content) -> Module (Section) -> Lesson
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DOBRO_API_DATABASE_URL")
+}
+
+model Course {
+  id                  Int       @id @default(autoincrement())
+  curseducaId         Int       @unique @map("curseduca_id")
+  uuid                String?   @unique
+  title               String
+  slug                String?   @unique
+  description         String?
+  imageUrl            String?   @map("image_url")
+  categoryName        String?   @map("category_name")
+  categorySlug        String?   @map("category_slug")
+  typeName            String?   @map("type_name")
+  workload            String?
+  permission          Int?
+  situation           Int?
+  createdAtCurseduca  DateTime? @map("created_at_curseduca")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  modules Module[]
+
+  @@map("courses")
+}
+
+model Module {
+  id          Int      @id @default(autoincrement())
+  curseducaId Int      @unique @map("curseduca_id")
+  title       String
+  order       Int      @default(0)
+  courseId    Int      @map("course_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@index([courseId])
+  @@map("modules")
+}
+
+model Lesson {
+  id                 Int       @id @default(autoincrement())
+  curseducaId        Int       @unique @map("curseduca_id")
+  title              String
+  link               String?
+  order              Int       @default(0)
+  typeId             Int?      @map("type_id")
+  typeIdentifier     String?   @map("type_identifier")
+  filePath           String?   @map("file_path")
+  isQuizEnabled      Boolean   @default(false) @map("is_quiz_enabled")
+  quizBlockDate      DateTime? @map("quiz_block_date")
+  moduleId           Int       @map("module_id")
+  createdAtCurseduca DateTime? @map("created_at_curseduca")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  tags   LessonTag[]
+
+  @@index([moduleId])
+  @@map("lessons")
+}
+
+model Tag {
+  id          Int      @id @default(autoincrement())
+  curseducaId Int      @unique @map("curseduca_id")
+  title       String
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  lessons LessonTag[]
+
+  @@map("tags")
+}
+
+model LessonTag {
+  lessonId Int @map("lesson_id")
+  tagId    Int @map("tag_id")
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, tagId])
+  @@map("lesson_tags")
+}

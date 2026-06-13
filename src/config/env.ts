@@ -1,0 +1,23 @@
+import { z } from 'zod';
+
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+    PORT: z.coerce.number().int().positive().default(3000),
+
+    DOBRO_API_DATABASE_URL: z.string().url(),
+
+    CURSEDUCA_BASE_URL: z.string().url().default('https://clas.curseduca.pro'),
+    CURSEDUCA_API_KEY: z.string().min(1, 'CURSEDUCA_API_KEY é obrigatória'),
+    CURSEDUCA_ACCESS_TOKEN: z
+      .string()
+      .min(1, 'CURSEDUCA_ACCESS_TOKEN (Bearer JWT) é obrigatória'),
+    CURSEDUCA_PAGE_SIZE: z.coerce.number().int().min(1).max(500).default(100),
+
+    DRY_RUN: z
+      .union([z.string(), z.boolean()])
+      .optional()
+      .transform((v) => v === true || v === 'true' || v === '1'),
+  });
+
+export type Env = z.infer<typeof envSchema>;
