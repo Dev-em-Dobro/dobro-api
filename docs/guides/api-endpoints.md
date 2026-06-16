@@ -16,6 +16,9 @@ Todos os endpoints (exceto `/health`) exigem o header **`x-api-key: <chave>`** �
 | GET | `/api/v1/courses/:slug/tree` | Curso + módulos + aulas aninhados (heavy) |
 | GET | `/api/v1/courses/:slug/modules` | Módulos de um curso (com `lessonsCount`) |
 | GET | `/api/v1/lessons/:id` | Detalhes de uma aula |
+| GET | `/api/v1/members` | Lista paginada de alunos (busca opcional por `?search=`) |
+| GET | `/api/v1/members/by-email/:email` | Detalhes de um aluno pelo email |
+| GET | `/api/v1/members/:id` | Detalhes de um aluno pelo id local |
 
 ## Como rodar localmente
 
@@ -42,6 +45,12 @@ curl -H "x-api-key: $KEY" "$BASE/courses/curso-x/modules"
 
 # Detalhe de uma aula
 curl -H "x-api-key: $KEY" "$BASE/lessons/42"
+
+# Alunos
+curl -H "x-api-key: $KEY" "$BASE/members?limit=20"
+curl -H "x-api-key: $KEY" "$BASE/members?search=ricardo&limit=5"
+curl -H "x-api-key: $KEY" "$BASE/members/by-email/aluno@exemplo.com"
+curl -H "x-api-key: $KEY" "$BASE/members/1338"
 
 # Healthcheck (não precisa de key)
 curl "$BASE/health"
@@ -114,6 +123,20 @@ Não inclui módulos/aulas — só metadata. Para detalhes, use `/courses/:slug`
 
 Retorna módulos do curso com `lessonsCount` (quantas aulas tem cada módulo). Útil para sumários.
 
+### "Quero buscar um aluno pelo email"
+
+→ **`GET /api/v1/members/by-email/:email`**
+
+Lookup direto (não precisa URL-encode em emails normais). Email é normalizado (lowercase + trim) antes da query.
+
+### "Quero listar/pesquisar alunos"
+
+→ **`GET /api/v1/members?search=&limit=&offset=`**
+
+`?search=` faz `ILIKE` (case-insensitive) em **nome OU email**. Mínimo 2 caracteres. Resultados ordenados por nome.
+
+> 🛡️ **LGPD**: o gateway só expõe `email`, `name`, `id` (local + Curseduca) e `createdAt`. Documento, telefone, endereço, foto e situação **não** ficam no banco e portanto **não** podem ser retornados por essas rotas. Se algum consumidor precisar, é caso para revisar [ADR-0013](../decisions/0013-members-module.md) com finalidade documentada.
+
 ## Documentação interativa (Swagger)
 
 Acesse `http://localhost:3000/docs`. Recursos:
@@ -126,5 +149,7 @@ Acesse `http://localhost:3000/docs`. Recursos:
 
 - [ADR-0011 — Convenções da API](../decisions/0011-rest-api-conventions.md)
 - [ADR-0012 — Auth por API key](../decisions/0012-api-key-auth.md)
+- [ADR-0013 — Módulo de Members](../decisions/0013-members-module.md)
 - [`src/modules/courses`](../../src/modules/courses) — implementação
 - [`src/modules/lessons`](../../src/modules/lessons) — implementação
+- [`src/modules/members`](../../src/modules/members) — implementação

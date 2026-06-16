@@ -29,6 +29,7 @@ A fase atual **não** cobre:
 > Marcos extra entregues como extensões:
 > - **Sync periódico semanal** via GitHub Actions — [ADR-0010](./decisions/0010-weekly-sync-github-actions.md).
 > - **Endpoints REST iniciais** com Swagger e API key — [ADR-0011](./decisions/0011-rest-api-conventions.md) + [ADR-0012](./decisions/0012-api-key-auth.md).
+> - **Módulo de alunos (Members)** — modelo LGPD-minimal + seed dedicado + REST — [ADR-0013](./decisions/0013-members-module.md).
 
 ## Roadmap macro
 
@@ -74,3 +75,4 @@ Cada item abaixo está detalhado em um ADR — veja [`decisions/`](./decisions/)
 | 10 | Sync semanal via GitHub Actions schedule | [0010](./decisions/0010-weekly-sync-github-actions.md) |
 | 11 | Convenções da API REST (`/api/v1`, paginação, erros) | [0011](./decisions/0011-rest-api-conventions.md) |
 | 12 | Auth por API key (`x-api-key`) | [0012](./decisions/0012-api-key-auth.md) |
+| 13 | Módulo de Members com base mínima LGPD | [0013](./decisions/0013-members-module.md) |

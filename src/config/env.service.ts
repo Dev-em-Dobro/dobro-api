@@ -27,6 +27,10 @@ export class EnvService {
     return this.get('CURSEDUCA_BASE_URL');
   }
 
+  get cursedudaMembersBaseUrl(): string {
+    return this.get('CURSEDUCA_MEMBERS_BASE_URL');
+  }
+
   get cursedudaApiKey(): string {
     return this.get('CURSEDUCA_API_KEY');
   }

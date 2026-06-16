@@ -29,6 +29,7 @@ Variáveis obrigatórias:
 | Variável | Descrição |
 | -------- | --------- |
 | `DOBRO_API_DATABASE_URL` | URL Postgres (Neon ou outro) com `?sslmode=require` |
+| `DOBRO_API_KEYS` | Lista de API keys aceitas pelo gateway (separadas por vírgula). Ver [ADR-0012](../decisions/0012-api-key-auth.md). |
 | `CURSEDUCA_ACCESS_TOKEN` | JWT Bearer do usuário admin Curseduca. |
 | `CURSEDUCA_API_KEY` | API key do tenant. |
 
@@ -40,7 +41,8 @@ Opcionais (com defaults):
 | -------- | ------- |
 | `NODE_ENV` | `development` |
 | `PORT` | `3000` |
-| `CURSEDUCA_BASE_URL` | `https://clas.curseduca.pro` |
+| `CURSEDUCA_BASE_URL` | `https://clas.curseduca.pro` (Contents/Lessons API) |
+| `CURSEDUCA_MEMBERS_BASE_URL` | `https://prof.curseduca.pro` (Members API — usada pelo `seed:members`) |
 | `CURSEDUCA_PAGE_SIZE` | `100` |
 | `DRY_RUN` | `false` |
 
@@ -89,10 +91,13 @@ Se aparecer erro 401/403, verifique a `CURSEDUCA_API_KEY`. Se aparecer timeout, 
 ### 7. Popular o banco
 
 ```bash
-pnpm seed
+pnpm seed           # cursos / módulos / aulas
+pnpm seed:members   # alunos ativos (~10 min p/ 8k alunos)
 ```
 
-Em produção, planeje quando rodar (não rode em tráfego alto — usa transações por curso).
+Em produção, planeje quando rodar (não rode em tráfego alto — usa transações por curso e upserts sequenciais no seed de alunos).
+
+> O `seed:members` consome a **Members API** em `prof.curseduca.pro` (subdomínio diferente, mesma autenticação). Detalhes em [ADR-0013](../decisions/0013-members-module.md).
 
 ## Adicionando o pnpm ao PATH (macOS/zsh)
 

@@ -101,3 +101,38 @@ export interface CurseducaLesson {
   filePath: string | null;
   tags: CurseducaLessonTag[];
 }
+
+// --- Members / Groups -------------------------------------------------
+//
+// O endpoint GET /members retorna um payload com PII completa do membro.
+// Aqui declaramos apenas os campos que vamos consumir (princípio da
+// minimização da LGPD): nome, email, situação e timestamps. Documento,
+// imagem, slug público e endereço NÃO devem ser usados pela dobro-api.
+
+// A Curseduca devolve `situation` como string livre. Valores observados
+// em produção: "ACTIVE", "INACTIVE", "BLOCKED" (case pode variar). Mantemos
+// como string para não quebrar o parsing se aparecer um valor novo.
+export interface CurseducaMember {
+  id?: number;
+  uuid?: string;
+  name: string;
+  email: string;
+  situation?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CurseducaGroup {
+  id: number;
+  uuid?: string;
+  name: string;
+}
+
+export interface CurseducaGroupMember {
+  id: number;
+  uuid?: string;
+  name: string;
+  email: string;
+  enteredAt?: string;
+  expiresAt?: string | null;
+}

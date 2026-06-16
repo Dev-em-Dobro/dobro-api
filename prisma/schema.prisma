@@ -94,3 +94,25 @@ model LessonTag {
   @@id([lessonId, tagId])
   @@map("lesson_tags")
 }
+
+// Aluno (membro) replicado da Curseduca.
+//
+// LGPD: armazenamos apenas o estritamente necessário para identificação
+// e auditoria. Não persistimos documento, telefone, endereço, foto,
+// bio, slug público, último acesso etc. — esses dados continuam vivendo
+// somente na Curseduca e são puxados sob demanda quando necessário.
+//
+// Apenas membros com situation = ACTIVE na Curseduca são replicados.
+model Member {
+  id                 Int       @id @default(autoincrement())
+  curseducaId        Int?      @unique @map("curseduca_id")
+  uuid               String?   @unique
+  email              String    @unique
+  name               String
+  createdAtCurseduca DateTime? @map("created_at_curseduca")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@index([email])
+  @@map("members")
+}

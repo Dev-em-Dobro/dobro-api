@@ -19,6 +19,13 @@ export const envSchema = z
       ),
 
     CURSEDUCA_BASE_URL: z.string().url().default('https://clas.curseduca.pro'),
+    // A Curseduca expõe a Members API em outro subdomínio (`prof.*`) — o
+    // mesmo onde fica o Swagger https://prof.curseduca.pro/docs. As chamadas
+    // de /members, /groups, /api/v1/members/report etc. usam este host.
+    CURSEDUCA_MEMBERS_BASE_URL: z
+      .string()
+      .url()
+      .default('https://prof.curseduca.pro'),
     CURSEDUCA_API_KEY: z.string().min(1, 'CURSEDUCA_API_KEY é obrigatória'),
     CURSEDUCA_ACCESS_TOKEN: z
       .string()

@@ -2,11 +2,22 @@
 
 ## Visão geral
 
-A dobro-api consome a API pública da Curseduca para **importar** conteúdos para o banco local. Não é uma proxy direta — fazemos sincronização periódica via comando `pnpm seed`.
+A dobro-api consome a API pública da Curseduca para **importar** conteúdos e
+alunos para o banco local. Não é uma proxy direta — fazemos sincronização
+periódica via comandos `pnpm seed` (cursos) e `pnpm seed:members` (alunos).
 
-- **Base URL**: `https://clas.curseduca.pro`
-- **Documentação oficial (Swagger)**: <https://clas.curseduca.pro/docs>
-- **Schema OpenAPI**: <https://clas.curseduca.pro/docs-json>
+A Curseduca expõe **duas APIs em subdomínios diferentes**:
+
+| API | Base URL | Endpoints usados | Var env |
+| --- | -------- | ---------------- | ------- |
+| Contents/Lessons | `https://clas.curseduca.pro` | `/api/reports/contents`, `/api/reports/lessons` | `CURSEDUCA_BASE_URL` |
+| Members | `https://prof.curseduca.pro` | `/members`, `/groups`, `/groups/{id}/members` | `CURSEDUCA_MEMBERS_BASE_URL` |
+
+- **Swagger Contents/Lessons**: <https://clas.curseduca.pro/docs>
+- **Swagger Members**: <https://prof.curseduca.pro/docs>
+- **Schema OpenAPI Contents/Lessons**: <https://clas.curseduca.pro/docs-json>
+
+Ambas usam **as mesmas credenciais** (`CURSEDUCA_ACCESS_TOKEN` + `CURSEDUCA_API_KEY`) — só muda o host. O `CurseducaService` mantém dois clientes Axios, um para cada base URL.
 
 ## Autenticação
 
@@ -28,17 +39,27 @@ Variáveis do `.env` (ambas obrigatórias):
 | `CURSEDUCA_ACCESS_TOKEN` | JWT do usuário admin (`user.roles: ["ADMIN"]`). |
 | `CURSEDUCA_API_KEY` | API key estática do tenant/aplicação. |
 
-Cliente HTTP em [`src/integrations/curseduca/curseduca.service.ts`](../../src/integrations/curseduca/curseduca.service.ts):
+Cliente HTTP em [`src/integrations/curseduca/curseduca.service.ts`](../../src/integrations/curseduca/curseduca.service.ts) — **dois clientes, uma credencial**:
 
 ```ts
+const commonHeaders = {
+  Accept: 'application/json',
+  Authorization: `Bearer ${env.cursedudaAccessToken}`,
+  api_key: env.cursedudaApiKey,
+};
+
+// Contents/Lessons (clas.curseduca.pro)
 this.http = axios.create({
   baseURL: env.cursedudaBaseUrl,
   timeout: 30_000,
-  headers: {
-    Accept: 'application/json',
-    Authorization: `Bearer ${env.cursedudaAccessToken}`,
-    api_key: env.cursedudaApiKey,
-  },
+  headers: commonHeaders,
+});
+
+// Members (prof.curseduca.pro)
+this.membersHttp = axios.create({
+  baseURL: env.cursedudaMembersBaseUrl,
+  timeout: 30_000,
+  headers: commonHeaders,
 });
 ```
 
@@ -51,9 +72,9 @@ O JWT atual vem do login do usuário admin na própria Curseduca. Limitações:
 
 A Fase 3 (sync incremental contínuo) vai exigir um mecanismo de renovação automática — por enquanto, a operação é manual.
 
-## Endpoints usados na Fase 0 (seed)
+## Endpoints usados
 
-### `GET /api/reports/contents`
+### `GET /api/reports/contents` (Contents API)
 
 Lista todos os cursos/produtos.
 
@@ -89,7 +110,7 @@ Lista todos os cursos/produtos.
 }
 ```
 
-### `GET /api/reports/lessons`
+### `GET /api/reports/lessons` (Contents API)
 
 Lista todas as aulas, **com a seção (módulo) e o curso aninhados** em `section.content`.
 
@@ -129,6 +150,81 @@ Lista todas as aulas, **com a seção (módulo) e o curso aninhados** em `sectio
 }
 ```
 
+### `GET /members` (Members API)
+
+Lista todos os alunos da plataforma. Usado pelo `seed:members` como source-of-truth
+de `name`, `email`, `situation` e `createdAt`.
+
+**Query params suportados:**
+
+- `limit`, `offset`
+- `startCreatedAt`, `endCreatedAt`, `startUpdatedAt`, `endUpdatedAt`
+- `groupId`, `neverLogged` (não usamos)
+
+**Resposta:**
+
+```jsonc
+{
+  "metadata": { "totalCount": 7991, "hasMore": true, "limit": 100, "offset": 0 },
+  "data": [
+    {
+      "id": 10534,
+      "uuid": "aff19f9b-b5d6-4d57-889c-c65a9c6e5080",
+      "name": "DANIEL GABRIEL",
+      "email": "danielgabrielmari@gmail.com",
+      "situation": "ACTIVE",
+      "createdAt": "2026-05-31T23:52:12.000Z",
+      "updatedAt": "2026-06-15T23:00:04.000Z",
+      "lastAccess": "2026-06-15T23:00:21.000Z",
+      "document": { "type": "CPF", "value": "***" },
+      "phone": { "...": "..." },
+      "address": { "...": "..." },
+      "tenants": [{ "id": 2, "uuid": "...", "name": "...", "slug": "..." }]
+    }
+  ]
+}
+```
+
+> 🛡️ **LGPD**: o payload inclui CPF, telefone e endereço — mas a dobro-api **só
+> persiste** `email`, `name`, `id`, `uuid` e `createdAt`. Tudo o mais é
+> ignorado em código. Ver [ADR-0013](../decisions/0013-members-module.md).
+
+### `GET /groups` (Members API)
+
+Lista as turmas/grupos da plataforma. Usado pelo seed como fallback defensivo
+para mapear `email → id/uuid` (caso `/members` não retorne o `id` em algum tenant).
+
+```jsonc
+{
+  "metadata": { "totalCount": 29, "limit": 100, "offset": 0, "hasMore": false },
+  "data": [ { "id": 1, "uuid": "...", "name": "Turma X" } ]
+}
+```
+
+### `GET /groups/{groupId}/members` (Members API)
+
+Lista os membros de uma turma específica. Retorna `id`/`uuid` por aluno mesmo
+quando `/members` não retorna.
+
+```jsonc
+{
+  "metadata": { "totalCount": 6751, "hasMore": true, "limit": 100, "offset": 0 },
+  "data": [
+    {
+      "id": 10534,
+      "uuid": "...",
+      "name": "DANIEL GABRIEL",
+      "email": "danielgabrielmari@gmail.com",
+      "enteredAt": "2026-05-31T23:52:12.000Z",
+      "expiresAt": "2027-05-31T23:52:12.000Z"
+    }
+  ]
+}
+```
+
+> Não persistimos `enteredAt` nem `expiresAt`. O cruzamento é feito **apenas em
+> memória**, durante o seed, para enriquecer o índice de `email → id/uuid`.
+
 ## Paginação
 
 > ⚠️ **A Curseduca tem inconsistência entre endpoints:**
@@ -167,6 +263,9 @@ A Curseduca tem dezenas de endpoints (`/forums`, `/enrollments`, `/showcases`, e
 | `/api/reports/enrollments` | Matrículas — Fase 2/3 |
 | `/api/reports/answers` | Respostas de quiz — fora do escopo atual |
 | `/reports/progress` | Progresso por aluno — Fase 2 |
+| `/api/v1/members/report` | Gera CSV assíncrono enviado por e-mail — fluxo de admin, não consumível em loop |
+| `/members/{id}` | Detalhes de 1 membro (com endereço/grupos) — sem finalidade declarada |
+| `/me`, `/login`, `/refresh`, `/password/*` | Autenticação direta de usuário — gateway não faz login de aluno |
 
 ## Limites e quotas conhecidos
 
@@ -179,4 +278,6 @@ Não há documentação pública de rate limit. Estratégias defensivas:
 ## Referências
 
 - [ADR-0003 — Endpoints da Curseduca para o seed](../decisions/0003-curseduca-endpoints.md)
-- [Swagger UI](https://clas.curseduca.pro/docs)
+- [ADR-0013 — Módulo de Members](../decisions/0013-members-module.md)
+- [Swagger Contents/Lessons](https://clas.curseduca.pro/docs)
+- [Swagger Members](https://prof.curseduca.pro/docs)

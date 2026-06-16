@@ -30,6 +30,7 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [ADR-0010 — Sincronização semanal via GitHub Actions](./decisions/0010-weekly-sync-github-actions.md)
 - [ADR-0011 — Convenções da API REST (Fase 1)](./decisions/0011-rest-api-conventions.md)
 - [ADR-0012 — Autenticação por API key (`x-api-key`)](./decisions/0012-api-key-auth.md)
+- [ADR-0013 — Módulo de Members (alunos) com base mínima LGPD](./decisions/0013-members-module.md)
 
 ### Guias práticos
 

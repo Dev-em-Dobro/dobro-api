@@ -1,6 +1,6 @@
 # dobro-api
 
-Gateway HTTP de conteúdos da plataforma **Curseduca**. Esta primeira fase popula o banco local com **Cursos → Módulos → Aulas** importados via API da Curseduca.
+Gateway HTTP de conteúdos e alunos da plataforma **Curseduca**. Mantém uma cópia local mínima de **Cursos → Módulos → Aulas** e dos **alunos ativos** (members), expondo endpoints REST autenticados para consumo dos apps internos.
 
 > 📚 **Toda a documentação de projeto, arquitetura e decisões técnicas está em [`docs/`](./docs/README.md).**
 
@@ -28,9 +28,11 @@ pnpm prisma:migrate --name init
 
 # 4. Validar integração sem gravar
 pnpm seed:dry-run
+pnpm seed:members:dry-run
 
 # 5. Popular o banco
-pnpm seed
+pnpm seed          # cursos / módulos / aulas
+pnpm seed:members  # alunos ativos
 ```
 
 > Detalhes completos em [docs/guides/setup.md](./docs/guides/setup.md).
@@ -54,11 +56,18 @@ dobro-api/
 ├── prisma/
 │   └── schema.prisma          # schema do banco
 ├── src/
+│   ├── auth/                  # ApiKeyGuard + @Public()
 │   ├── config/                # env + Zod
 │   ├── prisma/                # PrismaService
+│   ├── common/                # filtros, DTOs compartilhados (paginação)
 │   ├── integrations/
-│   │   └── curseduca/         # cliente HTTP tipado
-│   ├── seed/                  # comando pnpm seed
+│   │   └── curseduca/         # cliente HTTP tipado (Contents + Members API)
+│   ├── modules/
+│   │   ├── courses/           # GET /api/v1/courses[/...]
+│   │   ├── lessons/           # GET /api/v1/lessons/:id
+│   │   ├── members/           # GET /api/v1/members[/...]
+│   │   └── health/            # GET /api/v1/health
+│   ├── seed/                  # scripts pnpm seed / pnpm seed:members
 │   ├── app.module.ts
 │   └── main.ts
 └── package.json
@@ -68,9 +77,11 @@ dobro-api/
 
 | Script | Descrição |
 | ------ | --------- |
-| `pnpm start:dev` | Sobe o servidor HTTP em watch mode (Fase 1+) |
+| `pnpm start:dev` | Sobe o servidor HTTP em watch mode |
 | `pnpm seed` | Importa cursos/módulos/aulas da Curseduca |
 | `pnpm seed:dry-run` | Mesma coisa, sem gravar no banco |
+| `pnpm seed:members` | Importa alunos ativos (apenas `situation=ACTIVE`) |
+| `pnpm seed:members:dry-run` | Roda o seed de alunos sem gravar — útil para validar credenciais |
 | `pnpm prisma:migrate` | Cria/aplica migration em dev |
 | `pnpm prisma:studio` | Abre UI do Prisma para inspecionar o banco |
 | `pnpm lint` | Lint do código |

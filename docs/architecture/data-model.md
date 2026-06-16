@@ -7,6 +7,14 @@ erDiagram
     Course ||--o{ Module : possui
     Module ||--o{ Lesson : possui
     Lesson }o--o{ Tag : "via LessonTag"
+    Member {
+        int id PK
+        int curseduca_id UK
+        string uuid UK
+        string email UK
+        string name
+        datetime created_at_curseduca
+    }
 
     Course {
         int id PK
@@ -121,6 +129,28 @@ Relação **n:n** entre `Lesson` e `Tag`.
 | `Tag.title` | string | `Lesson.tags[].title` |
 | `LessonTag.(lesson_id, tag_id)` | PK composta | — |
 
+### `Member` (`members`)
+
+Representa um **aluno** ativo da plataforma. Modelagem **deliberadamente mínima**
+por LGPD — ver [ADR-0013](../decisions/0013-members-module.md).
+
+| Campo | Tipo | Origem na Curseduca | Notas |
+| ----- | ---- | ------------------- | ----- |
+| `email` | string (UK) | `Member.email` | normalizado em lowercase + trim; chave do upsert |
+| `name` | string | `Member.name` | |
+| `curseduca_id` | int? (UK) | `Member.id` | opcional pra resiliência se a API omitir |
+| `uuid` | string? (UK) | `Member.uuid` | idem |
+| `created_at_curseduca` | datetime? | `Member.createdAt` | quando o aluno foi criado na Curseduca |
+
+> **Não persistimos**: documento (CPF), telefone, endereço, foto, slug público,
+> bio, situation, último acesso, grupos, tenants. Esses dados continuam
+> exclusivamente na Curseduca e podem ser consultados sob demanda quando uma
+> finalidade legítima for declarada — princípio da minimização (LGPD Art. 6º III).
+
+> **Filtro de ATIVO**: o seed só replica membros com `situation === 'ACTIVE'` no
+> momento da execução. INATIVOS/BLOQUEADOS não entram. Quem expira "some
+> naturalmente" do banco na próxima execução (não fazemos soft-delete por enquanto).
+
 ## Mapeamento Curseduca → Dobro
 
 | Curseduca | Dobro |
@@ -129,6 +159,7 @@ Relação **n:n** entre `Lesson` e `Tag`.
 | `Section` (dentro de `Lesson.section`) | `Module` |
 | `Lesson` | `Lesson` |
 | `LessonTag` | `Tag` + `LessonTag` |
+| `Member` (filtrado por `situation=ACTIVE`) | `Member` |
 
 ## Convenções
 
@@ -145,5 +176,7 @@ Quando precisarmos:
 - Filtrar/listar por categoria → criar tabela `Category` e migrar `category_name`/`category_slug`.
 - Multi-tenant (mais de uma conta Curseduca) → adicionar `tenant_id` em todas as tabelas + índice composto.
 - Versionamento de conteúdo → snapshot via `content_versions`.
+- **Dashboards de matrícula / expiração** → tabela `MemberGroup` (n:n entre `Member` e turmas) com `enteredAt`/`expiresAt` — hoje não modelamos porque a única finalidade era "saber quem é aluno ativo".
+- **Soft-delete de alunos removidos** → adicionar `deleted_at` em `members` e marcar quem sair da Curseduca entre rodadas.
 
 Toda mudança nesse modelo gera **migration Prisma** + **atualização deste documento**.

@@ -5,44 +5,76 @@ import { EnvService } from '../../config/env.service';
 
 import type {
   CurseducaContent,
+  CurseducaGroup,
+  CurseducaGroupMember,
   CurseducaLesson,
+  CurseducaMember,
   CurseducaPaginated,
 } from './curseduca.types';
 
 @Injectable()
 export class CurseducaService {
   private readonly logger = new Logger(CurseducaService.name);
+  // Cliente para a "Contents/Lessons API" (clas.curseduca.pro).
   private readonly http: AxiosInstance;
+  // Cliente para a "Members API" (prof.curseduca.pro), que tem outro host
+  // mas usa as mesmas credenciais Bearer + api_key.
+  private readonly membersHttp: AxiosInstance;
   private readonly pageSize: number;
 
   constructor(env: EnvService) {
     this.pageSize = env.cursedudaPageSize;
 
-    // A Curseduca exige AMBOS os headers em /api/reports/*:
+    // A Curseduca exige AMBOS os headers em /api/reports/* e em /members:
     //   Authorization: Bearer <jwt>  (identifica o usuário)
     //   api_key: <key>               (identifica o tenant/aplicação)
+    const commonHeaders = {
+      Accept: 'application/json',
+      Authorization: `Bearer ${env.cursedudaAccessToken}`,
+      api_key: env.cursedudaApiKey,
+    };
+
     this.http = axios.create({
       baseURL: env.cursedudaBaseUrl,
       timeout: 30_000,
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${env.cursedudaAccessToken}`,
-        api_key: env.cursedudaApiKey,
-      },
+      headers: commonHeaders,
     });
 
-    this.logger.log('Cliente Curseduca configurado (auth=Bearer + api_key)');
+    this.membersHttp = axios.create({
+      baseURL: env.cursedudaMembersBaseUrl,
+      timeout: 30_000,
+      headers: commonHeaders,
+    });
+
+    this.logger.log(
+      `Cliente Curseduca configurado (contents=${env.cursedudaBaseUrl}, members=${env.cursedudaMembersBaseUrl})`,
+    );
   }
 
   async listAllContents(): Promise<CurseducaContent[]> {
-    return this.paginate<CurseducaContent>('/api/reports/contents');
+    return this.paginate<CurseducaContent>(this.http, '/api/reports/contents');
   }
 
   async listAllLessons(): Promise<CurseducaLesson[]> {
-    return this.paginate<CurseducaLesson>('/api/reports/lessons');
+    return this.paginate<CurseducaLesson>(this.http, '/api/reports/lessons');
   }
 
-  private async paginate<T>(path: string): Promise<T[]> {
+  async listAllMembers(): Promise<CurseducaMember[]> {
+    return this.paginate<CurseducaMember>(this.membersHttp, '/members');
+  }
+
+  async listAllGroups(): Promise<CurseducaGroup[]> {
+    return this.paginate<CurseducaGroup>(this.membersHttp, '/groups');
+  }
+
+  async listMembersOfGroup(groupId: number): Promise<CurseducaGroupMember[]> {
+    return this.paginate<CurseducaGroupMember>(
+      this.membersHttp,
+      `/groups/${groupId}/members`,
+    );
+  }
+
+  private async paginate<T>(client: AxiosInstance, path: string): Promise<T[]> {
     const acc: T[] = [];
     let offset = 0;
     let hasMore = true;
@@ -54,7 +86,7 @@ export class CurseducaService {
       this.logger.log(
         `Buscando ${path} (page ${pageIndex}, offset=${offset}, limit=${this.pageSize})`,
       );
-      const page = await this.fetchPage<T>(path, offset, this.pageSize);
+      const page = await this.fetchPage<T>(client, path, offset, this.pageSize);
       acc.push(...page.data);
 
       // A Curseduca usa `hasMore` em alguns endpoints e `hasmore` em outros.
@@ -77,12 +109,13 @@ export class CurseducaService {
   }
 
   private async fetchPage<T>(
+    client: AxiosInstance,
     path: string,
     offset: number,
     limit: number,
   ): Promise<CurseducaPaginated<T>> {
     try {
-      const { data } = await this.http.get<CurseducaPaginated<T>>(path, {
+      const { data } = await client.get<CurseducaPaginated<T>>(path, {
         params: { limit, offset },
       });
       return data;

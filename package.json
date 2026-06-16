@@ -18,6 +18,8 @@
     "prisma:studio": "prisma studio",
     "seed": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed.ts",
     "seed:dry-run": "DRY_RUN=true ts-node --transpile-only -r tsconfig-paths/register src/seed/seed.ts",
+    "seed:members": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-members.ts",
+    "seed:members:dry-run": "DRY_RUN=true ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-members.ts",
     "test": "jest"
   },
   "dependencies": {
