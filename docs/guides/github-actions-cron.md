@@ -46,7 +46,7 @@ Actions → Weekly Curseduca Sync → Run workflow
 ```mermaid
 flowchart LR
     A[Cron tick 06:00 UTC dom] --> B[Checkout do repo]
-    B --> C[Setup Node 20 + pnpm 11]
+    B --> C[Setup Node 22 + pnpm 11]
     C --> D[pnpm install --frozen-lockfile]
     D --> E[pnpm prisma:generate]
     E --> F[Validar secrets presentes]
