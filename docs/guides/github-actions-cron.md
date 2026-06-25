@@ -20,6 +20,7 @@ Antes do primeiro run, configure no repositório:
 | Secret | Valor |
 | ------ | ----- |
 | `DOBRO_API_DATABASE_URL` | mesma URL do `.env` local (Postgres Neon) |
+| `DOBRO_API_KEYS` | mesma lista de chaves do `.env` local (ex: `dev-key-123` ou `key-a,key-b`) |
 | `CURSEDUCA_ACCESS_TOKEN` | JWT Bearer do usuário admin Curseduca |
 | `CURSEDUCA_API_KEY` | API key estática do tenant |
 
