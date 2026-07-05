@@ -16,6 +16,7 @@ Todos os endpoints (exceto `/health`) exigem o header **`x-api-key: <chave>`** �
 | GET | `/api/v1/courses/:slug/tree` | Curso + módulos + aulas aninhados (heavy) |
 | GET | `/api/v1/courses/:slug/modules` | Módulos de um curso (com `lessonsCount`) |
 | GET | `/api/v1/lessons/:id` | Detalhes de uma aula |
+| GET | `/api/v1/lessons/:id/subtitles` | Legendas/transcrições persistidas da aula |
 | GET | `/api/v1/members` | Lista paginada de alunos (busca opcional por `?search=`) |
 | GET | `/api/v1/members/by-email/:email` | Detalhes de um aluno pelo email |
 | GET | `/api/v1/members/:id` | Detalhes de um aluno pelo id local |
@@ -45,6 +46,9 @@ curl -H "x-api-key: $KEY" "$BASE/courses/curso-x/modules"
 
 # Detalhe de uma aula
 curl -H "x-api-key: $KEY" "$BASE/lessons/42"
+
+# Legendas da aula (VTT/SRT persistidos)
+curl -H "x-api-key: $KEY" "$BASE/lessons/42/subtitles"
 
 # Alunos
 curl -H "x-api-key: $KEY" "$BASE/members?limit=20"

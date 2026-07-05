@@ -8,6 +8,7 @@ não compartilham estado.
 | ---- | ------- | ------------- | ---------- |
 | Conteúdos | `pnpm seed` | `courses`, `modules`, `lessons`, `tags` | semanal (cron) |
 | Alunos | `pnpm seed:members` | `members` (só `situation=ACTIVE`) | semanal (cron) |
+| Legendas | `pnpm seed:subtitles` | `lesson_subtitles` (Curseduca + Panda) | manual |
 
 Cada seed tem sua versão `:dry-run` (não grava no banco, só loga estatísticas).
 
@@ -19,6 +20,7 @@ Cada seed tem sua versão `:dry-run` (não grava no banco, só loga estatística
 | Banco vazio, primeira carga de alunos | `pnpm seed:members` |
 | Validar API key/integração sem gravar | `pnpm seed:dry-run` ou `pnpm seed:members:dry-run` |
 | Resincronizar após mudanças na Curseduca | `pnpm seed` / `pnpm seed:members` (idempotente) |
+| Importar legendas das aulas de vídeo | `pnpm seed:subtitles` (após `pnpm seed`) |
 | Após modificar o schema Prisma | rodar migration → depois o(s) seed(s) afetado(s) |
 
 > 🔁 Em produção, o seed de conteúdos roda **automaticamente toda semana** via
@@ -215,3 +217,14 @@ TRUNCATE TABLE members RESTART IDENTITY;
 ```
 
 Depois `pnpm seed` e/ou `pnpm seed:members`.
+
+## Seed de legendas (`pnpm seed:subtitles`)
+
+Importa legendas VTT/SRT das aulas de vídeo (Curseduca Cplayer + Panda Video). **Rode após** `pnpm seed`.
+
+```bash
+pnpm seed:subtitles:dry-run   # validar sem gravar
+pnpm seed:subtitles           # gravar em lesson_subtitles
+```
+
+Guia completo: [subtitles-sync.md](./subtitles-sync.md).

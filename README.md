@@ -33,6 +33,7 @@ pnpm seed:members:dry-run
 # 5. Popular o banco
 pnpm seed          # cursos / módulos / aulas
 pnpm seed:members  # alunos ativos
+pnpm seed:subtitles  # legendas das aulas de vídeo (Curseduca + Panda)
 ```
 
 > Detalhes completos em [docs/guides/setup.md](./docs/guides/setup.md).
@@ -46,6 +47,7 @@ pnpm seed:members  # alunos ativos
 - [Decisões (ADRs)](./docs/README.md#decisões-adrs)
 - [Guias práticos](./docs/README.md#guias-práticos)
 - [Endpoints REST do gateway](./docs/guides/api-endpoints.md)
+- [Sincronização de legendas](./docs/guides/subtitles-sync.md)
 - [Cron semanal via GitHub Actions](./docs/guides/github-actions-cron.md)
 
 ## Estrutura
@@ -61,13 +63,14 @@ dobro-api/
 │   ├── prisma/                # PrismaService
 │   ├── common/                # filtros, DTOs compartilhados (paginação)
 │   ├── integrations/
-│   │   └── curseduca/         # cliente HTTP tipado (Contents + Members API)
+│   │   ├── curseduca/         # Contents, Members e Cplayer API
+│   │   └── panda/             # API Panda Video (legendas)
 │   ├── modules/
 │   │   ├── courses/           # GET /api/v1/courses[/...]
-│   │   ├── lessons/           # GET /api/v1/lessons/:id
+│   │   ├── lessons/           # GET /api/v1/lessons/:id[/subtitles]
 │   │   ├── members/           # GET /api/v1/members[/...]
 │   │   └── health/            # GET /api/v1/health
-│   ├── seed/                  # scripts pnpm seed / pnpm seed:members
+│   ├── seed/                  # pnpm seed / seed:members / seed:subtitles
 │   ├── app.module.ts
 │   └── main.ts
 └── package.json
@@ -82,6 +85,8 @@ dobro-api/
 | `pnpm seed:dry-run` | Mesma coisa, sem gravar no banco |
 | `pnpm seed:members` | Importa alunos ativos (apenas `situation=ACTIVE`) |
 | `pnpm seed:members:dry-run` | Roda o seed de alunos sem gravar — útil para validar credenciais |
+| `pnpm seed:subtitles` | Importa legendas das aulas de vídeo (Curseduca + Panda) |
+| `pnpm seed:subtitles:dry-run` | Simula o sync de legendas sem gravar no banco |
 | `pnpm prisma:migrate` | Cria/aplica migration em dev |
 | `pnpm prisma:studio` | Abre UI do Prisma para inspecionar o banco |
 | `pnpm lint` | Lint do código |

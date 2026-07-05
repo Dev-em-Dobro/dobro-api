@@ -118,6 +118,22 @@ Representa uma **aula** individual.
 | `quiz_block_date` | datetime? | `Lesson.quizConfig.dateBlockQuiz` | |
 | `module_id` | int (FK) | derivado | |
 | `created_at_curseduca` | datetime? | `Lesson.createdAt` | |
+| `video_provider` | enum? | detectado no sync de legendas | `PANDA`, `CURSEDUCA`, `UNKNOWN` |
+| `video_external_id` | string? | UUID do vídeo no provedor | |
+
+### `LessonSubtitle` (`lesson_subtitles`)
+
+Legenda/transcrição persistida de uma aula de vídeo. Populada por `pnpm seed:subtitles`.
+
+| Campo | Tipo | Origem | Notas |
+| ----- | ---- | ------ | ----- |
+| `lesson_id` | int (FK) | `Lesson.id` | |
+| `language` | string | `captions[].language` ou `srclang` | UK com `lesson_id` |
+| `format` | string | inferido do conteúdo | `vtt`, `srt` ou `text` |
+| `content` | text | arquivo VTT/SRT baixado | |
+| `label` | string? | título da legenda no provedor | |
+| `source` | enum | provedor | `PANDA` ou `CURSEDUCA` |
+| `synced_at` | datetime | momento do último sync | |
 
 ### `Tag` (`tags`) + `LessonTag` (`lesson_tags`)
 

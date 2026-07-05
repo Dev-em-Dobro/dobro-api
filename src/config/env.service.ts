@@ -43,7 +43,19 @@ export class EnvService {
     return this.get('CURSEDUCA_PAGE_SIZE');
   }
 
+  get curseducaPlayerBaseUrl(): string {
+    return this.get('CURSEDUCA_PLAYER_BASE_URL');
+  }
+
   get dryRun(): boolean {
     return this.get('DRY_RUN') ?? false;
+  }
+
+  get pandaVideoApiUrl(): string {
+    return this.get('PANDA_VIDEO_API_URL');
+  }
+
+  get pandaVideoApiKey(): string | undefined {
+    return this.get('PANDA_VIDEO_API_KEY');
   }
 }

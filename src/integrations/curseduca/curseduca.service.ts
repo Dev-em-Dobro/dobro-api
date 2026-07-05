@@ -10,6 +10,8 @@ import type {
   CurseducaLesson,
   CurseducaMember,
   CurseducaPaginated,
+  CurseducaPlayerCaption,
+  CurseducaPlayerVideo,
 } from './curseduca.types';
 
 @Injectable()
@@ -20,12 +22,13 @@ export class CurseducaService {
   // Cliente para a "Members API" (prof.curseduca.pro), que tem outro host
   // mas usa as mesmas credenciais Bearer + api_key.
   private readonly membersHttp: AxiosInstance;
+  private readonly playerHttp: AxiosInstance;
   private readonly pageSize: number;
 
   constructor(env: EnvService) {
     this.pageSize = env.cursedudaPageSize;
 
-    // A Curseduca exige AMBOS os headers em /api/reports/* e em /members:
+    // A Curseduca exige AMBOS os headers em /api/reports/*, /members e Cplayer:
     //   Authorization: Bearer <jwt>  (identifica o usuário)
     //   api_key: <key>               (identifica o tenant/aplicação)
     const commonHeaders = {
@@ -46,8 +49,18 @@ export class CurseducaService {
       headers: commonHeaders,
     });
 
+    this.playerHttp = axios.create({
+      baseURL: env.curseducaPlayerBaseUrl,
+      timeout: 30_000,
+      headers: {
+        ...commonHeaders,
+        'Content-Type': 'application/json',
+        'x-csdc-src': 'web',
+      },
+    });
+
     this.logger.log(
-      `Cliente Curseduca configurado (contents=${env.cursedudaBaseUrl}, members=${env.cursedudaMembersBaseUrl})`,
+      `Cliente Curseduca configurado (contents=${env.cursedudaBaseUrl}, members=${env.cursedudaMembersBaseUrl}, player=${env.curseducaPlayerBaseUrl})`,
     );
   }
 
@@ -72,6 +85,63 @@ export class CurseducaService {
       this.membersHttp,
       `/groups/${groupId}/members`,
     );
+  }
+
+  async getPlayerVideo(videoUuid: string): Promise<CurseducaPlayerVideo> {
+    try {
+      const { data } = await this.playerHttp.get<CurseducaPlayerVideo>(
+        `/videos/${videoUuid}`,
+      );
+      return data;
+    } catch (error) {
+      if (isAxiosError(error)) {
+        const status = error.response?.status;
+        const body = error.response?.data;
+        this.logger.error(
+          `Falha ao chamar Cplayer /videos/${videoUuid} (status=${status ?? 'n/a'}): ${JSON.stringify(body) || error.message}`,
+        );
+      }
+      throw error;
+    }
+  }
+
+  listPlayerCaptions(video: CurseducaPlayerVideo): CurseducaPlayerCaption[] {
+    const fromRoot = video.captions ?? [];
+    const fromWatch = video.watch?.captions ?? [];
+    const merged = [...fromRoot, ...fromWatch];
+
+    const byLanguage = new Map<string, CurseducaPlayerCaption>();
+    for (const caption of merged) {
+      if (!caption.file) {
+        continue;
+      }
+      const existing = byLanguage.get(caption.language);
+      if (!existing || caption.current) {
+        byLanguage.set(caption.language, caption);
+      }
+    }
+
+    return [...byLanguage.values()];
+  }
+
+  async downloadCaptionFile(fileUrl: string): Promise<string> {
+    try {
+      const { data } = await axios.get<string>(fileUrl, {
+        timeout: 30_000,
+        responseType: 'text',
+        transformResponse: [(value) => value],
+        headers: { Accept: 'text/vtt, text/plain, */*' },
+      });
+      return data;
+    } catch (error) {
+      if (isAxiosError(error)) {
+        const status = error.response?.status;
+        this.logger.error(
+          `Falha ao baixar legenda ${fileUrl} (status=${status ?? 'n/a'})`,
+        );
+      }
+      throw error;
+    }
   }
 
   private async paginate<T>(client: AxiosInstance, path: string): Promise<T[]> {

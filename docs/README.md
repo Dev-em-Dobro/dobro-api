@@ -39,6 +39,7 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [Trabalhando com Prisma](./guides/prisma-workflow.md)
 - [Cron semanal via GitHub Actions](./guides/github-actions-cron.md)
 - [Endpoints REST do gateway](./guides/api-endpoints.md)
+- [Sincronização de legendas](./guides/subtitles-sync.md)
 
 ## Como manter esta documentação
 

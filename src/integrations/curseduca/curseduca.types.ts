@@ -136,3 +136,27 @@ export interface CurseducaGroupMember {
   enteredAt?: string;
   expiresAt?: string | null;
 }
+
+// --- Cplayer (player.curseduca.pro) ------------------------------------
+//
+// GET /videos/{uuid} — metadados do vídeo hospedado na Curseduca, incluindo
+// legendas em captions[].file (URL pública do .vtt no files.curseduca.com).
+
+export interface CurseducaPlayerCaption {
+  uuid: string;
+  title: string;
+  origin: string;
+  language: string;
+  file: string;
+  current?: boolean;
+}
+
+export interface CurseducaPlayerVideo {
+  uuid: string;
+  title: string;
+  status?: string;
+  captions?: CurseducaPlayerCaption[];
+  watch?: {
+    captions?: CurseducaPlayerCaption[];
+  };
+}

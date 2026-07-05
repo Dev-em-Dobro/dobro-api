@@ -31,11 +31,23 @@ export const envSchema = z
       .string()
       .min(1, 'CURSEDUCA_ACCESS_TOKEN (Bearer JWT) é obrigatória'),
     CURSEDUCA_PAGE_SIZE: z.coerce.number().int().min(1).max(500).default(100),
+    // Cplayer API — metadados de vídeo e legendas (player.curseduca.pro)
+    CURSEDUCA_PLAYER_BASE_URL: z
+      .string()
+      .url()
+      .default('https://player.curseduca.pro'),
 
     DRY_RUN: z
       .union([z.string(), z.boolean()])
       .optional()
       .transform((v) => v === true || v === 'true' || v === '1'),
+
+    // Panda Video — legendas/transcrições (opcional; obrigatório para pnpm seed:subtitles)
+    PANDA_VIDEO_API_URL: z
+      .string()
+      .url()
+      .default('https://api-v2.pandavideo.com.br'),
+    PANDA_VIDEO_API_KEY: z.string().min(1).optional(),
   });
 
 export type Env = z.infer<typeof envSchema>;

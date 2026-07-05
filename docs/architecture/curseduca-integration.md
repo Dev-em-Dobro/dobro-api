@@ -12,12 +12,13 @@ A Curseduca expõe **duas APIs em subdomínios diferentes**:
 | --- | -------- | ---------------- | ------- |
 | Contents/Lessons | `https://clas.curseduca.pro` | `/api/reports/contents`, `/api/reports/lessons` | `CURSEDUCA_BASE_URL` |
 | Members | `https://prof.curseduca.pro` | `/members`, `/groups`, `/groups/{id}/members` | `CURSEDUCA_MEMBERS_BASE_URL` |
+| Cplayer (vídeos) | `https://player.curseduca.pro` | `/videos/{uuid}` (legendas em `captions`) | `CURSEDUCA_PLAYER_BASE_URL` |
 
 - **Swagger Contents/Lessons**: <https://clas.curseduca.pro/docs>
 - **Swagger Members**: <https://prof.curseduca.pro/docs>
 - **Schema OpenAPI Contents/Lessons**: <https://clas.curseduca.pro/docs-json>
 
-Ambas usam **as mesmas credenciais** (`CURSEDUCA_ACCESS_TOKEN` + `CURSEDUCA_API_KEY`) — só muda o host. O `CurseducaService` mantém dois clientes Axios, um para cada base URL.
+Todas usam **as mesmas credenciais** (`CURSEDUCA_ACCESS_TOKEN` + `CURSEDUCA_API_KEY`) — só muda o host. O `CurseducaService` mantém três clientes Axios (contents, members, player).
 
 ## Autenticação
 
@@ -149,6 +150,37 @@ Lista todas as aulas, **com a seção (módulo) e o curso aninhados** em `sectio
   ]
 }
 ```
+
+### `GET /videos/{uuid}` (Cplayer — `player.curseduca.pro`)
+
+Metadados de vídeo hospedado na Curseduca, incluindo legendas.
+
+**Headers** (mesmas credenciais do seed + `x-csdc-src: web`):
+
+| Header | Valor |
+| ------ | ----- |
+| `Authorization` | `Bearer <CURSEDUCA_ACCESS_TOKEN>` |
+| `api_key` | `<CURSEDUCA_API_KEY>` |
+
+**Resposta** (trecho relevante):
+
+```jsonc
+{
+  "uuid": "6480eb8f-b049-4d4b-aa61-2268dcdc3454",
+  "captions": [
+    {
+      "title": "07-usando-o-discord.srt",
+      "language": "PT_BR",
+      "file": "https://files.curseduca.com/.../e7ab219d.vtt",
+      "current": true
+    }
+  ],
+  "watch": { "captions": [ /* mesmo shape */ ] }
+}
+```
+
+O UUID é extraído do `lesson.link` (ex.: `player.curseduca.com/embed/{uuid}`).
+O VTT é baixado de `captions[].file`. Usado por `pnpm seed:subtitles`.
 
 ### `GET /members` (Members API)
 

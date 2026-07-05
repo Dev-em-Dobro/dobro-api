@@ -22,6 +22,8 @@
     "seed:dry-run": "DRY_RUN=true ts-node --transpile-only -r tsconfig-paths/register src/seed/seed.ts",
     "seed:members": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-members.ts",
     "seed:members:dry-run": "DRY_RUN=true ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-members.ts",
+    "seed:subtitles": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-subtitles.ts",
+    "seed:subtitles:dry-run": "DRY_RUN=true ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-subtitles.ts",
     "test": "jest"
   },
   "dependencies": {
