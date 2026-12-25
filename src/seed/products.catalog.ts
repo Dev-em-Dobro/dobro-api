@@ -15,6 +15,9 @@ export interface CatalogProduct {
   platformUrl?: string;
   // Ids das turmas da Curseduca que dão acesso ao produto.
   groups: number[];
+  // Ofertas da Hubla e da TMB que dão acesso ao produto.
+  hubla?: CatalogOffer[];
+  tmb?: CatalogOffer[];
   // Os cursos do produto são os que estas turmas liberam na Curseduca, somados...
   coursesFromGroups?: number[];
   // ...menos estes (slugs)...
@@ -22,6 +25,55 @@ export interface CatalogProduct {
   // ...mais estes (slugs).
   courses?: string[];
 }
+
+export interface CatalogOffer {
+  // Oferta. Na Hubla, pode ser o id do produto ou o da oferta principal dele, e aí
+  // vale para todas as ofertas, inclusive as novas.
+  id: string;
+  // Nível dentro do produto. Com nível, o cadastro vale só para essa oferta.
+  plan?: string;
+  // Prazo em dias. Só para a TMB, que não informa o fim do acesso.
+  accessDays?: number;
+}
+
+const plan = (name: string, ids: string[]): CatalogOffer[] => ids.map((id) => ({ id, plan: name }));
+
+// https://app.hub.la/edit/WYTPsZFrs0Qv4CHBdgRC/offers
+// O prazo de cada oferta ("Tempo de acesso ao produto") vem no próprio aviso.
+const HUBLA_DEVQUEST: CatalogOffer[] = [
+  { id: 'WYTPsZFrs0Qv4CHBdgRC' }, // produto
+  { id: 'Ez4OZaxlNBvPuRj7vY4V' }, // oferta principal
+];
+
+// Ofertas de um produto cadastrado que, mesmo assim, não liberam nada.
+export const HUBLA_OFFERS_WITHOUT_ACCESS = [
+  'EU8lPlVzADxWfq81o4vA', // DevQuest: Backend Upgrade
+];
+
+const YEAR = 365;
+
+// https://produtor.tmb.com.br/produto/22888/ofertas
+// A TMB não informa produto nem prazo: oferta nova precisa entrar aqui.
+const TMB_DEVQUEST: CatalogOffer[] = [
+  { id: 'HDT2457495U', accessDays: YEAR }, // Renovação 1 ano
+  { id: 'IOU1946730Y', accessDays: YEAR }, // Renovação 1 ano
+  { id: 'ELJ208527WK', accessDays: YEAR }, // 1 ano, aniversário
+  { id: 'LF2174758KH', accessDays: 2 * YEAR }, // Renovação 2 anos, promo
+  { id: 'DCP208521S3', accessDays: 2 * YEAR }, // Renovação 2 anos, aniversário
+  { id: '1VT1946744H', accessDays: 2 * YEAR }, // Renovação 2 anos
+  { id: 'DLH208529XU', accessDays: 2 * YEAR }, // 2 anos, aniversário
+  { id: 'BUM22638663', accessDays: 2 * YEAR }, // Renovação 2 anos, aniversário (mais vezes)
+  { id: 'M4J245747N1', accessDays: 2 * YEAR }, // 2 anos
+  { id: 'G9O208526JJ', accessDays: 5 * YEAR }, // Renovação 5 anos, aniversário
+  // O nome não diz o prazo. Usamos 1 ano, o padrão do DevQuest. A CONFIRMAR.
+  { id: '1N8102088YZ', accessDays: YEAR }, // DevQuest 2.0
+  { id: 'RUR167718V0', accessDays: YEAR }, // DevQuest 2.0, entrada de 100
+  { id: '1UP1053250O', accessDays: YEAR }, // DevQuest Full-Stack, aniversário
+  { id: '60L109281K5', accessDays: YEAR }, // Promocional
+  { id: 'K4R109282VT', accessDays: YEAR }, // Pagou aplicação
+  { id: 'JAC197932W3', accessDays: YEAR }, // Renovação Carnaval
+  { id: 'D571840280Q', accessDays: YEAR }, // Renovação Carnaval, entrada de 200
+];
 
 const MENTORSHIP = 'acompanhamento-com-os-gemeos-1778851492079';
 const STARTER = 'devquest-starter-com-ia';
@@ -41,6 +93,38 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
     salesUrl: 'https://builders-club.devemdobro.com/',
     platformUrl: 'https://comunidade-builders-club.devemdobro.com',
     groups: [],
+    // Os mesmos códigos da Comunidade Builders Club (src/lib/membership/checkout.ts).
+    hubla: [
+      ...plan('pro', [
+        'XaY8QNfZlOO1XBgjzMfY',
+        'drj7n2oUUYP5CBvzu7b7',
+        'iuuGi4K9xp2DMDMs7aZZ',
+        'MTV8GdOgQrUxNe4F9sC1',
+        'wXRjDlyPemlWX8ddBjcO',
+      ]),
+      ...plan('elite', [
+        'v1SsMcVXNip7Mn5A2pNH',
+        '69SxoPJMIwM52XuzvxJ3',
+        'KzZcctWwE1XeNKfb2rWe',
+        'SFykfBk80jkM1sAVJKxV',
+        'G1YLe54MjBBZoBJTAYac',
+        'PYbwZwGtjRzQyNi13QQH',
+        'n9TplXtRsbTfqhGHO7jV',
+        '1mGgy9MVD11CJdnsLEov',
+        'cXqc4mz6YZFE4GKjGFUz',
+        // Black Infinita (vitalício)
+        'YKPMuMwSBhPBb7UUuDlX',
+        'NZKc6aZXwbD4ihw9vvPN',
+        '6njIGlJgossHQysj6WA7',
+        'WzHaleRp5TWfaCiCyR2u',
+        'aOdZtdHjFnnoeWaVPNHy',
+        'aKMxLQaZtYwZO8NCHf74',
+      ]),
+    ],
+    tmb: [
+      ...plan('pro', ['1AS249898VN']),
+      ...plan('elite', ['3XB272209KV', '9DW254247E5', 'ZBS345545R7']),
+    ],
   },
   {
     slug: 'devquest',
@@ -50,6 +134,8 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
     groups: [2, 8, 9, 13, 14, 16, 17, 22, 23, 24, 26, 35],
     coursesFromGroups: [2, 8, 9, 13, 14, 16, 17, 22, 23, 24, 26, 35],
     exceptCourses: [MENTORSHIP, STARTER],
+    hubla: HUBLA_DEVQUEST,
+    tmb: TMB_DEVQUEST,
   },
   {
     // Separado porque a turma 35 (Black Infinita) não inclui o acompanhamento.
@@ -57,6 +143,8 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
     name: 'Acompanhamento com os Gêmeos',
     groups: [2, 8, 9, 13, 14, 16, 17, 22, 23, 24, 26],
     courses: [MENTORSHIP],
+    hubla: HUBLA_DEVQUEST,
+    tmb: TMB_DEVQUEST,
   },
   {
     slug: 'devquest-1',

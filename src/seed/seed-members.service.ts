@@ -12,6 +12,7 @@ import {
   normalizeEmail,
   preferGrant,
   toGrant,
+  toMemberStatus,
 } from './curseduca-access.rules';
 
 export interface SeedMembersStats {
@@ -86,6 +87,16 @@ export class SeedMembersService {
       existing.flatMap((m) => (m.curseducaId === null ? [] : [[m.curseducaId, m] as const])),
     );
 
+    // Quem tem compra fora da Curseduca não pode ser bloqueado pela situação de lá.
+    const otherAccess = new Set(
+      (
+        await this.prisma.accessGrant.findMany({
+          where: { source: { not: 'CURSEDUCA' }, status: 'ACTIVE' },
+          select: { memberId: true },
+        })
+      ).map((grant) => grant.memberId),
+    );
+
     const toCreate: Prisma.MemberCreateManyInput[] = [];
     const toUpdate: { id: number; data: Prisma.MemberUpdateInput }[] = [];
 
@@ -106,7 +117,8 @@ export class SeedMembersService {
         );
         continue;
       }
-      const data = memberChanges(current, member);
+      const status = otherAccess.has(current.id) ? current.status : member.status;
+      const data = memberChanges(current, { ...member, status });
       if (data) toUpdate.push({ id: current.id, data });
     }
 
@@ -167,6 +179,9 @@ export class SeedMembersService {
     const refs = await this.prisma.productExternalRef.findMany({ where: { source: 'CURSEDUCA' } });
     const findMemberId = await this.memberFinder(snapshot);
     const desired = new Map<string, DesiredGrant>();
+    const activeIds = new Set(
+      snapshot.members.filter((m) => toMemberStatus(m.situation) === 'ACTIVE').map((m) => m.id),
+    );
 
     for (const { group, links } of snapshot.groups) {
       const externalId = String(group.id);
@@ -185,7 +200,7 @@ export class SeedMembersService {
           stats.linksWithoutMember += 1;
           continue;
         }
-        const grant = toGrant(group, link, now);
+        const grant = toGrant(group, link, now, activeIds.has(link.id));
         for (const { productId, plan } of targets) {
           const next = { ...grant, memberId, productId, externalId, plan };
           const key = grantKey(next);

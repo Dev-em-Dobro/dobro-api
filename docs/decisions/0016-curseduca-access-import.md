@@ -33,7 +33,7 @@ A Curseduca deixará de ser a fonte da verdade. Na virada:
 2. **desligar a sincronização de alunos.** Depois da virada, ela desfaria mudanças feitas aqui;
 3. os acessos importados continuam valendo até vencer e passam a ser mantidos pela dobro-api.
 
-> ⚠️ **Webhooks da Hubla e da TMB**: um reembolso feito depois da virada precisa encerrar também o acesso de origem `CURSEDUCA` daquela compra. Senão, o aluno reembolsado continua entrando.
+Um reembolso feito depois da virada também encerra o acesso que veio da Curseduca ([ADR-0017](./0017-purchase-webhooks.md)).
 
 ## Alternativas consideradas
 

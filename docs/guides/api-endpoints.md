@@ -20,6 +20,7 @@ Todos os endpoints (exceto `/health`) exigem o header **`x-api-key: <chave>`** �
 | GET | `/api/v1/members` | Lista paginada de alunos (busca opcional por `?search=`) |
 | GET | `/api/v1/members/by-email/:email` | Detalhes de um aluno pelo email |
 | GET | `/api/v1/members/by-email/:email/access` | Produtos, turmas, expiração e cursos do aluno |
+| POST | `/api/v1/webhooks/hubla` e `/tmb` | Avisos de compra, com token próprio ([guia](./webhooks.md)) |
 | GET | `/api/v1/members/:id` | Detalhes de um aluno pelo id local |
 
 ## Como rodar localmente
@@ -160,7 +161,7 @@ Lookup direto (não precisa URL-encode em emails normais). Email é normalizado 
       "slug": "devquest",
       "name": "DevQuest",
       "hasAccess": true,
-      "expiresAt": "2027-06-01T00:00:00.000Z",   // null com hasAccess=true: sem expiração
+      "expiresAt": "2027-06-01T00:00:00.000Z",   // null com hasAccess=true: vitalício ou assinatura recorrente em dia
       "plans": [],
       "salesUrl": "https://www.devemdobro.com/dobro-pass",
       "platformUrl": null,         // cursos abertos na nova plataforma

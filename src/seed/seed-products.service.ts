@@ -68,7 +68,8 @@ export class SeedProductsService {
     }
     if (dryRun) return stats;
 
-    // Só turmas da Curseduca são regravadas. Códigos da Hubla, TMB etc. ficam como estão.
+    // Turmas são regravadas. Ofertas da Hubla e da TMB são só acrescentadas ou
+    // atualizadas: as cadastradas direto no banco ficam como estão.
     await this.prisma.$transaction(
       async (tx) => {
         for (const [order, item] of resolved.entries()) {
@@ -94,6 +95,16 @@ export class SeedProductsService {
           await tx.productExternalRef.createMany({
             data: item.refs.map((ref) => ({ ...ref, productId, source: 'CURSEDUCA' as const })),
           });
+          for (const source of ['HUBLA', 'TMB'] as const) {
+            const offers = (source === 'HUBLA' ? product.hubla : product.tmb) ?? [];
+            for (const { id: externalId, plan = null, accessDays = null } of offers) {
+              await tx.productExternalRef.upsert({
+                where: { source_externalId_productId: { source, externalId, productId } },
+                create: { source, externalId, productId, plan, accessDays },
+                update: { plan, accessDays },
+              });
+            }
+          }
         }
       },
       { timeout: 60_000, maxWait: 15_000 },

@@ -34,6 +34,8 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [ADR-0014 — Produtos e acessos](./decisions/0014-products-and-access.md)
 - [ADR-0015 — Prisma 7 e NestJS 11](./decisions/0015-prisma-7-nestjs-11.md)
 - [ADR-0016 — Importação de acessos da Curseduca](./decisions/0016-curseduca-access-import.md)
+- [ADR-0017 — Webhooks de compra](./decisions/0017-purchase-webhooks.md)
+- [Guia dos webhooks](./guides/webhooks.md)
 
 ### Guias práticos
 

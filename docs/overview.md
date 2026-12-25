@@ -79,3 +79,4 @@ Cada item abaixo está detalhado em um ADR — veja [`decisions/`](./decisions/)
 | 14 | Produtos e acessos, um acesso por compra | [0014](./decisions/0014-products-and-access.md) |
 | 15 | Prisma 7 e NestJS 11 | [0015](./decisions/0015-prisma-7-nestjs-11.md) |
 | 16 | Importação temporária dos acessos da Curseduca | [0016](./decisions/0016-curseduca-access-import.md) |
+| 17 | Webhooks de compra da Hubla e da TMB | [0017](./decisions/0017-purchase-webhooks.md) |

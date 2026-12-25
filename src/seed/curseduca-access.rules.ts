@@ -89,6 +89,7 @@ export function toGrant(
   group: Pick<CurseducaGroupDetails, 'expirationType'>,
   link: CurseducaGroupMember,
   now: Date,
+  memberActive = true,
 ): CurseducaGrant {
   const expiresAt = effectiveExpiration(group, link);
   const base = {
@@ -103,6 +104,10 @@ export function toGrant(
       statusReason: 'curseduca:removido-da-turma',
       statusChangedAt: link.inactivatedAt ? new Date(link.inactivatedAt) : undefined,
     };
+  }
+
+  if (!memberActive) {
+    return { ...base, status: 'REVOKED', statusReason: 'curseduca:aluno-inativo' };
   }
 
   // A Curseduca diz que não há acesso, mas a data não explica o motivo. Na

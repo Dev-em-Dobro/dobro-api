@@ -45,6 +45,7 @@ Opcionais (com defaults):
 | `CURSEDUCA_MEMBERS_BASE_URL` | `https://prof.curseduca.pro` (Members API — usada pelo `seed:members`) |
 | `CURSEDUCA_PAGE_SIZE` | `100` |
 | `DRY_RUN` | `false` |
+| `HUBLA_WEBHOOK_TOKEN` / `TMB_WEBHOOK_TOKEN` | opcionais; sem elas, os webhooks respondem 503 ([guia](./webhooks.md)) |
 
 A validação é feita por Zod ([ADR-0005](../decisions/0005-env-validation-zod.md)) — se algo estiver faltando ou inválido, qualquer comando do projeto **aborta imediatamente** com mensagem clara.
 

@@ -223,6 +223,7 @@ Traduz o código de cada plataforma (grupo, oferta, code) para um produto. UK em
 | `source` | enum | `CURSEDUCA`, `HUBLA`, `TMB`, `TICTO`, `HOTMART`, `PRINCIPIA`, `MANUAL` |
 | `external_id` | string | id na plataforma de origem |
 | `plan` | string? | nível dentro do produto, ex.: `pro`, `elite` |
+| `access_days` | int? | prazo em dias, para plataformas que não informam o fim do acesso (TMB) |
 
 ### `AccessGrant` (`access_grants`)
 
@@ -234,8 +235,13 @@ Um acesso concedido: **uma linha por compra ou grupo**. UK em `(member_id, produ
 | `status` | enum | `ACTIVE`, `SUSPENDED` (reversível), `REVOKED` (encerrado) |
 | `status_reason` / `status_changed_at` | string? / datetime | auditoria |
 | `starts_at` / `expires_at` | datetime / datetime? | `expires_at` nulo = sem expiração |
+| `source_version` | int? | contador da Hubla, para descartar avisos fora de ordem |
 
 A regra que decide se o aluno acessa um produto está em [`access.rules.ts`](../../src/common/access/access.rules.ts).
+
+### `WebhookEvent` (`webhook_events`)
+
+Um registro por aviso recebido, sem dados pessoais: `source`, `type`, `external_id` (compra), `outcome` (`APPLIED`, `IGNORED`, `FAILED`) e `detail`. Ver [guia dos webhooks](../guides/webhooks.md).
 
 ## Mapeamento Curseduca → Dobro
 

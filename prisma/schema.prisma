@@ -223,6 +223,8 @@ model ProductExternalRef {
   plan       String?
   // Nome na plataforma de origem, só para facilitar a conferência.
   label      String?
+  // Prazo em dias, para plataformas que não informam o fim do acesso (TMB).
+  accessDays Int?         @map("access_days")
   createdAt  DateTime     @default(now()) @map("created_at")
   updatedAt  DateTime     @updatedAt @map("updated_at")
 
@@ -250,6 +252,8 @@ model AccessGrant {
   startsAt        DateTime     @default(now()) @map("starts_at")
   // null = sem expiração (vitalício ou assinatura controlada por status).
   expiresAt       DateTime?    @map("expires_at")
+  // Contador da plataforma, para descartar avisos que chegam fora de ordem.
+  sourceVersion   Int?         @map("source_version")
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
 
@@ -261,4 +265,25 @@ model AccessGrant {
   @@index([productId])
   @@index([source, externalId])
   @@map("access_grants")
+}
+
+enum WebhookOutcome {
+  APPLIED
+  IGNORED
+  FAILED
+}
+
+/// Registro de cada aviso recebido. Sem dados pessoais: só o id da compra.
+model WebhookEvent {
+  id         Int            @id @default(autoincrement())
+  source     AccessSource
+  type       String?
+  externalId String?        @map("external_id")
+  outcome    WebhookOutcome
+  detail     String?
+  receivedAt DateTime       @default(now()) @map("received_at")
+
+  @@index([source, externalId])
+  @@index([outcome, receivedAt])
+  @@map("webhook_events")
 }

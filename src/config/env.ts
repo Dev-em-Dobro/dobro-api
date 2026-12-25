@@ -28,6 +28,10 @@ export const envSchema = z.object({
   // Cplayer API — metadados de vídeo e legendas (player.curseduca.pro)
   CURSEDUCA_PLAYER_BASE_URL: z.string().url().default('https://player.curseduca.pro'),
 
+  // Webhooks de compra. Sem o token, a rota responde 503.
+  HUBLA_WEBHOOK_TOKEN: z.string().optional(),
+  TMB_WEBHOOK_TOKEN: z.string().optional(),
+
   DRY_RUN: z
     .union([z.string(), z.boolean()])
     .optional()

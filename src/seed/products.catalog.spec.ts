@@ -35,5 +35,9 @@ describe('PRODUCT_CATALOG', () => {
     const slugs = PRODUCT_CATALOG.map((p) => p.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const { groups } of PRODUCT_CATALOG) expect(new Set(groups).size).toBe(groups.length);
+    for (const { hubla = [], tmb = [] } of PRODUCT_CATALOG) {
+      expect(new Set(hubla.map((o) => o.id)).size).toBe(hubla.length);
+      expect(new Set(tmb.map((o) => o.id)).size).toBe(tmb.length);
+    }
   });
 });
