@@ -76,6 +76,12 @@ describe('HTTP', () => {
     expect(res.body.email).toBe(member.email);
   });
 
+  it('não expõe o detalhe de um erro interno', async () => {
+    prisma.member.findUnique.mockRejectedValueOnce(new Error('segredo do banco'));
+    const res = await get('/members/1').expect(500);
+    expect(JSON.stringify(res.body)).not.toContain('segredo');
+  });
+
   it('responde 404 e 400 no formato padrão', async () => {
     const res = await get('/members/999').expect(404);
     expect(res.body).toMatchObject({ statusCode: 404, path: '/api/v1/members/999' });

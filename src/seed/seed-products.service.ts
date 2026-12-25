@@ -77,6 +77,7 @@ export class SeedProductsService {
             name: product.name,
             isListed: product.listed ?? false,
             salesUrl: product.salesUrl ?? null,
+            platformUrl: product.platformUrl ?? null,
             order,
           };
           const { id: productId } = await tx.product.upsert({

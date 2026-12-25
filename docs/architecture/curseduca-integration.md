@@ -277,7 +277,7 @@ A Curseduca tem dezenas de endpoints (`/forums`, `/enrollments`, `/showcases`, e
 | Endpoint | Por que ainda não usamos |
 | -------- | ------------------------ |
 | `/showcases` | Vitrines — fora do escopo da Fase 0 |
-| `/api/reports/enrollments` | Matrículas individuais, fora das turmas. Ainda não importadas ([ADR-0016](../decisions/0016-curseduca-access-import.md)) |
+| `/api/reports/enrollments` | Matrículas individuais, fora das turmas. Não importadas, por decisão ([ADR-0016](../decisions/0016-curseduca-access-import.md)) |
 | `/api/reports/answers` | Respostas de quiz — fora do escopo atual |
 | `/reports/progress` | Progresso por aluno — Fase 2 |
 | `/api/v1/members/report` | Gera CSV assíncrono enviado por e-mail — fluxo de admin, não consumível em loop |

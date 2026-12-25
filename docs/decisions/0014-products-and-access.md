@@ -20,6 +20,7 @@ A dobro-api vai substituir a Curseduca como fonte da verdade de alunos e acessos
 4. **O aluno acessa um produto se ao menos um acesso estiver valendo**: `status = ACTIVE`, já iniciado e não expirado. Com vários valendo, vale a expiração mais distante, e `expires_at = null` significa sem expiração.
 5. **`SUSPENDED` é reversível** (inadimplência). **`REVOKED` é encerrado** (reembolso, cancelamento).
 6. **`Member.status = INACTIVE` bloqueia tudo**, independentemente dos acessos.
+7. **O Builders Club continua na plataforma dele.** Aqui só registramos a compra, recebida pelos webhooks da Hubla e da TMB, e `Product.platformUrl` leva o aluno para lá. O layout da área do DevQuest será construído a partir do código do Builders.
 
 A expiração é calculada na leitura. Não há job que altere o status quando a data passa.
 

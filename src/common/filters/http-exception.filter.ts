@@ -40,8 +40,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         error = obj.error ?? error;
       }
     } else if (exception instanceof Error) {
+      // O detalhe fica só no log: pode conter consulta, host ou dado de aluno.
       this.logger.error(`Erro não-HTTP: ${exception.message}`, exception.stack);
-      message = exception.message;
     } else {
       this.logger.error('Erro desconhecido', JSON.stringify(exception));
     }

@@ -178,17 +178,19 @@ model Member {
 // O que o aluno compra e vê em "Treinamentos" (ex.: Builders Club, DevQuest).
 // Diferente de Course, que é o conteúdo: um produto libera um ou mais cursos.
 model Product {
-  id        Int      @id @default(autoincrement())
-  slug      String   @unique
-  name      String
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  name        String
   // Página para onde vai quem não tem acesso (card com cadeado).
-  salesUrl  String?  @map("sales_url")
+  salesUrl    String?  @map("sales_url")
+  // Preenchido quando o produto tem plataforma própria: quem tem acesso vai para lá.
+  platformUrl String?  @map("platform_url")
   // true = aparece em "Treinamentos" para todos (com cadeado para quem não tem).
   // false = só aparece para quem tem acesso.
-  isListed  Boolean  @default(true) @map("is_listed")
-  order     Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  isListed    Boolean  @default(true) @map("is_listed")
+  order       Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   courses      ProductCourse[]
   externalRefs ProductExternalRef[]

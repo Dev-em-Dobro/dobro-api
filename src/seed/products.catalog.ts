@@ -11,6 +11,8 @@ export interface CatalogProduct {
   // Aparece em "Treinamentos" para todos, com cadeado para quem não tem.
   listed?: boolean;
   salesUrl?: string;
+  // Produto com plataforma própria: quem tem acesso é levado para este endereço.
+  platformUrl?: string;
   // Ids das turmas da Curseduca que dão acesso ao produto.
   groups: number[];
   // Os cursos do produto são os que estas turmas liberam na Curseduca, somados...
@@ -32,11 +34,12 @@ const EBOOK_CAREER = 'ebook-como-se-destacar-no-mercado-de-trabalho';
 
 export const PRODUCT_CATALOG: CatalogProduct[] = [
   {
-    // O acesso vem da Comunidade Builders Club, não da Curseduca.
+    // Tem plataforma própria. O acesso vem só das compras na Hubla e na TMB.
     slug: 'builders-club',
     name: 'Builders Club',
     listed: true,
     salesUrl: 'https://builders-club.devemdobro.com/',
+    platformUrl: 'https://comunidade-builders-club.devemdobro.com',
     groups: [],
   },
   {

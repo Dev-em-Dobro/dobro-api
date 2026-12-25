@@ -211,6 +211,7 @@ O que o aluno compra e vê em "Treinamentos". Um produto libera um ou mais curso
 | ----- | ---- | ----- |
 | `slug` | string (UK) | ex.: `devquest`, `builders-club` |
 | `sales_url` | string? | destino de quem não tem acesso |
+| `platform_url` | string? | plataforma própria do produto, destino de quem tem acesso. Nulo: os cursos são abertos na nova plataforma |
 | `is_listed` | bool | `true`: todos veem o card, com cadeado para quem não tem. `false`: só quem tem acesso vê |
 
 ### `ProductExternalRef` (`product_external_refs`)

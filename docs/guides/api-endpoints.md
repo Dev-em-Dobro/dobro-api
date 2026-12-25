@@ -19,6 +19,7 @@ Todos os endpoints (exceto `/health`) exigem o header **`x-api-key: <chave>`** �
 | GET | `/api/v1/lessons/:id/subtitles` | Legendas/transcrições persistidas da aula |
 | GET | `/api/v1/members` | Lista paginada de alunos (busca opcional por `?search=`) |
 | GET | `/api/v1/members/by-email/:email` | Detalhes de um aluno pelo email |
+| GET | `/api/v1/members/by-email/:email/access` | Produtos, turmas, expiração e cursos do aluno |
 | GET | `/api/v1/members/:id` | Detalhes de um aluno pelo id local |
 
 ## Como rodar localmente
@@ -54,6 +55,7 @@ curl -H "x-api-key: $KEY" "$BASE/lessons/42/subtitles"
 curl -H "x-api-key: $KEY" "$BASE/members?limit=20"
 curl -H "x-api-key: $KEY" "$BASE/members?search=ricardo&limit=5"
 curl -H "x-api-key: $KEY" "$BASE/members/by-email/aluno@exemplo.com"
+curl -H "x-api-key: $KEY" "$BASE/members/by-email/aluno@exemplo.com/access"
 curl -H "x-api-key: $KEY" "$BASE/members/1338"
 
 # Healthcheck (não precisa de key)
@@ -133,13 +135,55 @@ Retorna módulos do curso com `lessonsCount` (quantas aulas tem cada módulo). �
 
 Lookup direto (não precisa URL-encode em emails normais). Email é normalizado (lowercase + trim) antes da query.
 
+### "O que este aluno pode acessar, e até quando?"
+
+→ **`GET /api/v1/members/by-email/:email/access`**
+
+É a consulta do login e da tela "Treinamentos". Traz os produtos que o aluno tem e os que estão à venda:
+
+```jsonc
+{
+  "member": { "id": 1, "email": "aluno@exemplo.com", "name": "Aluno", "status": "ACTIVE" },
+  "products": [
+    {
+      "slug": "builders-club",
+      "name": "Builders Club",
+      "hasAccess": false,          // card com cadeado e link para salesUrl
+      "expiresAt": null,
+      "plans": [],
+      "salesUrl": "https://builders-club.devemdobro.com/",
+      "platformUrl": "https://comunidade-builders-club.devemdobro.com",   // destino de quem tem acesso
+      "grants": [],
+      "courses": []
+    },
+    {
+      "slug": "devquest",
+      "name": "DevQuest",
+      "hasAccess": true,
+      "expiresAt": "2027-06-01T00:00:00.000Z",   // null com hasAccess=true: sem expiração
+      "plans": [],
+      "salesUrl": "https://www.devemdobro.com/dobro-pass",
+      "platformUrl": null,         // cursos abertos na nova plataforma
+      "grants": [
+        { "source": "CURSEDUCA", "externalId": "2", "name": "DevQuest Full Stack 2.0 - alunos 1 ano", "expiresAt": "2027-06-01T00:00:00.000Z" }
+      ],
+      "courses": [{ "id": 10, "slug": "devquest-20-frontend", "title": "DevQuest 2.0 Frontend" }]
+    }
+  ]
+}
+```
+
+- Com mais de uma turma valendo, `expiresAt` do produto é a data mais distante.
+- Aluno inativo ou com tudo vencido recebe `200` com `hasAccess: false`. `404` significa que o aluno não existe.
+- Use `hasAccess` para liberar ou bloquear. Não recalcule pela data.
+
 ### "Quero listar/pesquisar alunos"
 
 → **`GET /api/v1/members?search=&limit=&offset=`**
 
 `?search=` faz `ILIKE` (case-insensitive) em **nome OU email**. Mínimo 2 caracteres. Resultados ordenados por nome.
 
-> 🛡️ **LGPD**: o gateway só expõe `email`, `name`, `id` (local + Curseduca) e `createdAt`. Documento, telefone, endereço, foto e situação **não** ficam no banco e portanto **não** podem ser retornados por essas rotas. Se algum consumidor precisar, é caso para revisar [ADR-0013](../decisions/0013-members-module.md) com finalidade documentada.
+> 🛡️ **LGPD**: o gateway só expõe `email`, `name`, `id` (local + Curseduca), `status`, `createdAt` e os acessos. Documento, telefone, endereço e foto **não** ficam no banco e portanto **não** podem ser retornados por essas rotas. Se algum consumidor precisar, é caso para revisar [ADR-0013](../decisions/0013-members-module.md) com finalidade documentada.
 
 ## Documentação interativa (Swagger)
 

@@ -23,6 +23,7 @@ Para cancelar a Curseduca, a dobro-api precisa saber o que cada aluno acessa e a
 4. **Na dúvida, não libera nem revoga.** Se a Curseduca nega o acesso sem motivo aparente, não liberamos. Se uma turma não é lida por completo, os acessos dela ficam como estão e o comando termina com erro.
 5. **A importação só altera acessos de origem `CURSEDUCA`.** Hubla, TMB e manuais nunca são tocados.
 6. **`pnpm audit:access` confere o resultado** usando o `hasAccess` da Curseduca, e não a regra da importação. Assim, um erro na regra aparece no relatório.
+7. **Matrículas individuais (`/api/reports/enrollments`) não são importadas.** O que define o acesso é a turma e a data de expiração. Em 25/12/2026, 511 alunos ativos tinham matrícula no prazo em cursos fora das turmas deles; na nova plataforma, eles não terão esses cursos.
 
 ## Esta importação é temporária
 
@@ -54,7 +55,6 @@ A Curseduca deixará de ser a fonte da verdade. Na virada:
 
 ### Neutras / a observar
 
-- **Em aberto: matrículas individuais** (`/api/reports/enrollments`) não são importadas. Em 25/12/2026, 511 alunos ativos tinham matrícula dentro do prazo em cursos que as turmas deles não cobrem, 406 deles sem nenhuma turma valendo. Falta decidir se isso é acesso de verdade ou sobra de turmas antigas. O `audit:access` não olha para elas.
 - Alunos sem e-mail não são importados, porque não teriam como entrar. O relatório os lista pelo id.
 - Alunos **apagados** na Curseduca não são removidos daqui. Se tiverem acesso, aparecem no relatório como `ACESSO_A_MAIS`.
 - Os relatórios contêm e-mails. Ficam em `reports/`, fora do Git, e devem ser apagados após o uso.
