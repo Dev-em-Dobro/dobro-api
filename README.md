@@ -32,7 +32,8 @@ pnpm seed:members:dry-run
 
 # 5. Popular o banco
 pnpm seed          # cursos / módulos / aulas
-pnpm seed:members  # alunos ativos
+pnpm seed:products # produtos e turmas que os liberam
+pnpm seed:members  # alunos e acessos
 pnpm seed:subtitles  # legendas das aulas de vídeo (Curseduca + Panda)
 ```
 
@@ -61,7 +62,7 @@ dobro-api/
 │   ├── auth/                  # ApiKeyGuard + @Public()
 │   ├── config/                # env + Zod
 │   ├── prisma/                # PrismaService
-│   ├── common/                # filtros, DTOs compartilhados (paginação)
+│   ├── common/                # filtros, paginação e regra de acesso a produtos
 │   ├── integrations/
 │   │   ├── curseduca/         # Contents, Members e Cplayer API
 │   │   └── panda/             # API Panda Video (legendas)
@@ -69,7 +70,6 @@ dobro-api/
 │   │   ├── courses/           # GET /api/v1/courses[/...]
 │   │   ├── lessons/           # GET /api/v1/lessons/:id[/subtitles]
 │   │   ├── members/           # GET /api/v1/members[/...]
-│   │   ├── access/            # regra de acesso a produtos (sem endpoint ainda)
 │   │   └── health/            # GET /api/v1/health
 │   ├── seed/                  # pnpm seed / seed:members / seed:subtitles
 │   ├── app.module.ts
@@ -84,7 +84,9 @@ dobro-api/
 | `pnpm start:dev` | Sobe o servidor HTTP em watch mode |
 | `pnpm seed` | Importa cursos/módulos/aulas da Curseduca |
 | `pnpm seed:dry-run` | Mesma coisa, sem gravar no banco |
-| `pnpm seed:members` | Importa alunos ativos (apenas `situation=ACTIVE`) |
+| `pnpm seed:products` | Cria os produtos do catálogo e liga cursos e turmas |
+| `pnpm seed:members` | Importa alunos e acessos |
+| `pnpm audit:access` | Compara os acessos com a Curseduca (gera CSV em `reports/`) |
 | `pnpm seed:members:dry-run` | Roda o seed de alunos sem gravar — útil para validar credenciais |
 | `pnpm seed:subtitles` | Importa legendas das aulas de vídeo (Curseduca + Panda) |
 | `pnpm seed:subtitles:dry-run` | Simula o sync de legendas sem gravar no banco |

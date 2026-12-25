@@ -20,11 +20,14 @@
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "seed": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed.ts",
-    "seed:dry-run": "DRY_RUN=true ts-node --transpile-only -r tsconfig-paths/register src/seed/seed.ts",
+    "seed:dry-run": "pnpm seed --dry-run",
     "seed:members": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-members.ts",
-    "seed:members:dry-run": "DRY_RUN=true ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-members.ts",
+    "seed:members:dry-run": "pnpm seed:members --dry-run",
+    "seed:products": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-products.ts",
+    "seed:products:dry-run": "pnpm seed:products --dry-run",
+    "audit:access": "ts-node --transpile-only -r tsconfig-paths/register src/seed/audit-access.ts",
     "seed:subtitles": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-subtitles.ts",
-    "seed:subtitles:dry-run": "DRY_RUN=true ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-subtitles.ts",
+    "seed:subtitles:dry-run": "pnpm seed:subtitles --dry-run",
     "test": "jest"
   },
   "dependencies": {

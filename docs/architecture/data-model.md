@@ -196,13 +196,12 @@ por LGPD — ver [ADR-0013](../decisions/0013-members-module.md).
 | `created_at_curseduca` | datetime? | `Member.createdAt` | quando o aluno foi criado na Curseduca |
 
 > **Não persistimos**: documento (CPF), telefone, endereço, foto, slug público,
-> bio, situation, último acesso, grupos, tenants. Esses dados continuam
+> bio, último acesso, tenants. Esses dados continuam
 > exclusivamente na Curseduca e podem ser consultados sob demanda quando uma
 > finalidade legítima for declarada — princípio da minimização (LGPD Art. 6º III).
 
-> **Filtro de ATIVO**: o seed só replica membros com `situation === 'ACTIVE'` no
-> momento da execução. INATIVOS/BLOQUEADOS não entram. Quem expira "some
-> naturalmente" do banco na próxima execução (não fazemos soft-delete por enquanto).
+> **Inativos também entram**, com `status = INACTIVE`. E conta ativa não significa
+> acesso: quem decide são os `AccessGrant`.
 
 ### `Product` (`products`) e `ProductCourse` (`product_courses`)
 
@@ -212,7 +211,7 @@ O que o aluno compra e vê em "Treinamentos". Um produto libera um ou mais curso
 | ----- | ---- | ----- |
 | `slug` | string (UK) | ex.: `devquest`, `builders-club` |
 | `sales_url` | string? | destino de quem não tem acesso |
-| `is_listed` | bool | `false` esconde da tela de Treinamentos |
+| `is_listed` | bool | `true`: todos veem o card, com cadeado para quem não tem. `false`: só quem tem acesso vê |
 
 ### `ProductExternalRef` (`product_external_refs`)
 
@@ -235,7 +234,7 @@ Um acesso concedido: **uma linha por compra ou grupo**. UK em `(member_id, produ
 | `status_reason` / `status_changed_at` | string? / datetime | auditoria |
 | `starts_at` / `expires_at` | datetime / datetime? | `expires_at` nulo = sem expiração |
 
-A regra que decide se o aluno acessa um produto está em [`access.rules.ts`](../../src/modules/access/access.rules.ts).
+A regra que decide se o aluno acessa um produto está em [`access.rules.ts`](../../src/common/access/access.rules.ts).
 
 ## Mapeamento Curseduca → Dobro
 
@@ -245,7 +244,9 @@ A regra que decide se o aluno acessa um produto está em [`access.rules.ts`](../
 | `Section` (dentro de `Lesson.section`) | `Module` |
 | `Lesson` | `Lesson` |
 | `LessonTag` | `Tag` + `LessonTag` |
-| `Member` (filtrado por `situation=ACTIVE`) | `Member` |
+| `Member` | `Member` |
+| `Group` | `ProductExternalRef` |
+| vínculo aluno ↔ `Group` | `AccessGrant` |
 
 ## Convenções
 

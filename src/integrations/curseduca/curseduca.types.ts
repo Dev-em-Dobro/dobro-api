@@ -124,8 +124,14 @@ export interface CurseducaMember {
 
 export interface CurseducaGroup {
   id: number;
-  uuid?: string;
+  uuid: string;
   name: string;
+}
+
+export interface CurseducaGroupDetails extends CurseducaGroup {
+  // LIFETIME: a turma não vence, e a Curseduca ignora a data do vínculo.
+  // RELATIVE: vence em `expirationInterval` segundos após a entrada.
+  expirationType: string;
 }
 
 export interface CurseducaGroupMember {
@@ -134,7 +140,16 @@ export interface CurseducaGroupMember {
   name: string;
   email: string;
   enteredAt?: string;
+  // Vencimento gravado no próprio vínculo. Vem vazio quando o prazo é da turma:
+  // para saber quando o acesso acaba, use `accessExpiresAt`.
   expiresAt?: string | null;
+  // Vencimento efetivo (vínculo ou turma). null = sem vencimento.
+  accessExpiresAt?: string | null;
+  // false = aluno removido da turma (só vem com includeInactive=true).
+  isActive?: boolean;
+  inactivatedAt?: string | null;
+  // Regra da própria Curseduca: o acesso vale neste momento?
+  hasAccess?: boolean;
 }
 
 // --- Cplayer (player.curseduca.pro) ------------------------------------

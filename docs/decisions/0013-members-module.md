@@ -1,6 +1,6 @@
 # ADR-0013 — Módulo de alunos (Members) com base mínima por LGPD
 
-- **Status**: Accepted
+- **Status**: Accepted (filtro de ativos e uso das turmas substituídos pelo [ADR-0016](./0016-curseduca-access-import.md))
 - **Data**: 2026-06-15
 - **Autores**: Pablo
 

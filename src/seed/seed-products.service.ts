@@ -1,0 +1,149 @@
+import { Injectable, Logger } from '@nestjs/common';
+
+import { EnvService } from '../config/env.service';
+import { CurseducaService } from '../integrations/curseduca/curseduca.service';
+import type { CurseducaContent, CurseducaGroup } from '../integrations/curseduca/curseduca.types';
+import { PrismaService } from '../prisma/prisma.service';
+
+import { CatalogProduct, PRODUCT_CATALOG } from './products.catalog';
+
+export interface SeedProductsStats {
+  products: number;
+  courses: number;
+  groups: number;
+  groupsOutsideCatalog: string[];
+  // Cursos das turmas que não estão no banco, em geral por ainda não terem aulas.
+  coursesNotImported: string[];
+  dryRun: boolean;
+}
+
+@Injectable()
+export class SeedProductsService {
+  private readonly logger = new Logger(SeedProductsService.name);
+
+  constructor(
+    private readonly curseduca: CurseducaService,
+    private readonly prisma: PrismaService,
+    private readonly env: EnvService,
+  ) {}
+
+  async run(catalog: CatalogProduct[] = PRODUCT_CATALOG): Promise<SeedProductsStats> {
+    const dryRun = this.env.dryRun;
+    const [contents, groups] = await Promise.all([
+      this.curseduca.listAllContents(),
+      this.curseduca.listAllGroups(),
+    ]);
+    const courseIds = new Map(
+      (await this.prisma.course.findMany({ select: { id: true, slug: true } })).map((c) => [
+        c.slug,
+        c.id,
+      ]),
+    );
+
+    // Resolve tudo antes de gravar: um erro no catálogo não deixa nada pela metade.
+    const notImported = new Set<string>();
+    const resolved = catalog.map((product) => ({
+      product,
+      courseIds: this.findCourseIds(product, contents, courseIds, notImported),
+      refs: product.groups.map((id) => ({
+        externalId: String(id),
+        label: groups.find((g) => g.id === id)?.name ?? null,
+      })),
+    }));
+
+    const inCatalog = new Set(catalog.flatMap((p) => p.groups));
+    const stats: SeedProductsStats = {
+      products: resolved.length,
+      courses: resolved.reduce((sum, r) => sum + r.courseIds.length, 0),
+      groups: resolved.reduce((sum, r) => sum + r.refs.length, 0),
+      groupsOutsideCatalog: groups.filter((g) => !inCatalog.has(g.id)).map(describeGroup),
+      coursesNotImported: [...notImported],
+      dryRun,
+    };
+    if (stats.groupsOutsideCatalog.length > 0) {
+      this.logger.warn(`Turmas fora do catálogo: ${stats.groupsOutsideCatalog.join(', ')}`);
+    }
+    if (notImported.size > 0) {
+      this.logger.warn(`Cursos fora do banco, sem ligação: ${stats.coursesNotImported.join(', ')}`);
+    }
+    if (dryRun) return stats;
+
+    // Só turmas da Curseduca são regravadas. Códigos da Hubla, TMB etc. ficam como estão.
+    await this.prisma.$transaction(
+      async (tx) => {
+        for (const [order, item] of resolved.entries()) {
+          const { product } = item;
+          const data = {
+            name: product.name,
+            isListed: product.listed ?? false,
+            salesUrl: product.salesUrl ?? null,
+            order,
+          };
+          const { id: productId } = await tx.product.upsert({
+            where: { slug: product.slug },
+            create: { slug: product.slug, ...data },
+            update: data,
+          });
+
+          await tx.productCourse.deleteMany({ where: { productId } });
+          await tx.productCourse.createMany({
+            data: item.courseIds.map((courseId) => ({ productId, courseId })),
+          });
+          await tx.productExternalRef.deleteMany({ where: { productId, source: 'CURSEDUCA' } });
+          await tx.productExternalRef.createMany({
+            data: item.refs.map((ref) => ({ ...ref, productId, source: 'CURSEDUCA' as const })),
+          });
+        }
+      },
+      { timeout: 60_000, maxWait: 15_000 },
+    );
+    return stats;
+  }
+
+  private findCourseIds(
+    product: CatalogProduct,
+    contents: CurseducaContent[],
+    courseIds: Map<string | null, number>,
+    notImported: Set<string>,
+  ): number[] {
+    const slugs = resolveCourseSlugs(product, contents);
+    const found = slugs.flatMap((slug) => courseIds.get(slug) ?? []);
+    const missing = slugs.filter((slug) => !courseIds.has(slug));
+
+    // Curso citado pelo nome no catálogo tem que existir. Os que vêm das turmas
+    // podem faltar: `pnpm seed` só importa cursos com aulas.
+    const required = missing.filter((slug) => product.courses?.includes(slug));
+    if (required.length > 0 || (slugs.length > 0 && found.length === 0)) {
+      throw new Error(
+        `${product.slug}: curso(s) fora do banco: ${missing.join(', ')}. Rode \`pnpm seed\` antes.`,
+      );
+    }
+    missing.forEach((slug) => notImported.add(slug));
+    return found;
+  }
+}
+
+/** Slugs dos cursos que uma turma libera na Curseduca. */
+export function coursesOfGroup(contents: CurseducaContent[], groupId: number): string[] {
+  return contents.filter((c) => c.groups?.some((g) => g.id === groupId)).map((c) => c.slug);
+}
+
+export function resolveCourseSlugs(
+  product: CatalogProduct,
+  contents: CurseducaContent[],
+): string[] {
+  const except = new Set(product.exceptCourses);
+  const fromGroups = (product.coursesFromGroups ?? [])
+    .flatMap((id) => coursesOfGroup(contents, id))
+    .filter((slug) => !except.has(slug));
+  const slugs = [...new Set([...fromGroups, ...(product.courses ?? [])])];
+
+  if (product.groups.length > 0 && slugs.length === 0) {
+    throw new Error(`${product.slug}: nenhum curso encontrado nas turmas informadas`);
+  }
+  return slugs;
+}
+
+export function describeGroup(group: Pick<CurseducaGroup, 'id' | 'name'>): string {
+  return `${group.id} (${group.name.trim()})`;
+}

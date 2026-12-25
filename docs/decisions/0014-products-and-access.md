@@ -39,14 +39,14 @@ A expiração é calculada na leitura. Não há job que altere o status quando a
 ### Negativas / trade-offs
 
 - O acesso depende de `ProductExternalRef` estar cadastrado. Código desconhecido precisa ser reportado, nunca ignorado em silêncio.
-- Um produto com histórico de acessos não pode ser apagado (`onDelete: Restrict`). Para escondê-lo, use `is_listed = false`.
+- Um produto com histórico de acessos não pode ser apagado (`onDelete: Restrict`). Para tirá-lo da vitrine de quem não comprou, use `is_listed = false`.
 
 ### Neutras / a observar
 
 - **LGPD**: passamos a guardar origem e identificador da compra, com a finalidade de controlar acesso. Valores pagos, CPF e telefone continuam de fora ([ADR-0013](./0013-members-module.md)).
-- O seed de alunos ainda importa só os ativos e não preenche acessos. Isso vem na próxima etapa.
+- A carga inicial dos acessos vem da Curseduca ([ADR-0016](./0016-curseduca-access-import.md)).
 
 ## Referências
 
 - [`prisma/schema.prisma`](../../prisma/schema.prisma)
-- [`src/modules/access/access.rules.ts`](../../src/modules/access/access.rules.ts)
+- [`src/common/access/access.rules.ts`](../../src/common/access/access.rules.ts)

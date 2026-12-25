@@ -33,6 +33,7 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [ADR-0013 — Módulo de Members (alunos) com base mínima LGPD](./decisions/0013-members-module.md)
 - [ADR-0014 — Produtos e acessos](./decisions/0014-products-and-access.md)
 - [ADR-0015 — Prisma 7 e NestJS 11](./decisions/0015-prisma-7-nestjs-11.md)
+- [ADR-0016 — Importação de acessos da Curseduca](./decisions/0016-curseduca-access-import.md)
 
 ### Guias práticos
 

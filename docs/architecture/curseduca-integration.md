@@ -11,7 +11,7 @@ A Curseduca expõe **duas APIs em subdomínios diferentes**:
 | API | Base URL | Endpoints usados | Var env |
 | --- | -------- | ---------------- | ------- |
 | Contents/Lessons | `https://clas.curseduca.pro` | `/api/reports/contents`, `/api/reports/lessons` | `CURSEDUCA_BASE_URL` |
-| Members | `https://prof.curseduca.pro` | `/members`, `/groups`, `/groups/{id}/members` | `CURSEDUCA_MEMBERS_BASE_URL` |
+| Members | `https://prof.curseduca.pro` | `/members`, `/groups`, `/groups/{uuid}`, `/groups/{id}/members` | `CURSEDUCA_MEMBERS_BASE_URL` |
 | Cplayer (vídeos) | `https://player.curseduca.pro` | `/videos/{uuid}` (legendas em `captions`) | `CURSEDUCA_PLAYER_BASE_URL` |
 
 - **Swagger Contents/Lessons**: <https://clas.curseduca.pro/docs>
@@ -200,10 +200,10 @@ de `name`, `email`, `situation` e `createdAt`.
   "metadata": { "totalCount": 7991, "hasMore": true, "limit": 100, "offset": 0 },
   "data": [
     {
-      "id": 10534,
-      "uuid": "aff19f9b-b5d6-4d57-889c-c65a9c6e5080",
-      "name": "DANIEL GABRIEL",
-      "email": "danielgabrielmari@gmail.com",
+      "id": 1001,
+      "uuid": "00000000-0000-4000-8000-000000000001",
+      "name": "Aluno Exemplo",
+      "email": "aluno@example.com",
       "situation": "ACTIVE",
       "createdAt": "2026-05-31T23:52:12.000Z",
       "updatedAt": "2026-06-15T23:00:04.000Z",
@@ -221,41 +221,26 @@ de `name`, `email`, `situation` e `createdAt`.
 > persiste** `email`, `name`, `id`, `uuid` e `createdAt`. Tudo o mais é
 > ignorado em código. Ver [ADR-0013](../decisions/0013-members-module.md).
 
-### `GET /groups` (Members API)
+### `GET /groups` e `GET /groups/{uuid}` (Members API)
 
-Lista as turmas/grupos da plataforma. Usado pelo seed como fallback defensivo
-para mapear `email → id/uuid` (caso `/members` não retorne o `id` em algum tenant).
+A lista traz as turmas ativas (`id`, `uuid`, `name`). O detalhe traz `expirationType`:
 
-```jsonc
-{
-  "metadata": { "totalCount": 29, "limit": 100, "offset": 0, "hasMore": false },
-  "data": [ { "id": 1, "uuid": "...", "name": "Turma X" } ]
-}
-```
+- `LIFETIME`: a turma não vence, mesmo que o vínculo do aluno tenha data.
+- `RELATIVE`: vence `expirationInterval` segundos após a entrada.
 
 ### `GET /groups/{groupId}/members` (Members API)
 
-Lista os membros de uma turma específica. Retorna `id`/`uuid` por aluno mesmo
-quando `/members` não retorna.
+Vínculos dos alunos com uma turma. É daqui que saem os acessos.
 
-```jsonc
-{
-  "metadata": { "totalCount": 6751, "hasMore": true, "limit": 100, "offset": 0 },
-  "data": [
-    {
-      "id": 10534,
-      "uuid": "...",
-      "name": "DANIEL GABRIEL",
-      "email": "danielgabrielmari@gmail.com",
-      "enteredAt": "2026-05-31T23:52:12.000Z",
-      "expiresAt": "2027-05-31T23:52:12.000Z"
-    }
-  ]
-}
-```
+**Query params usados:** `limit` (máx 1000), `offset` e `includeInactive=true`, que inclui quem foi removido da turma.
 
-> Não persistimos `enteredAt` nem `expiresAt`. O cruzamento é feito **apenas em
-> memória**, durante o seed, para enriquecer o índice de `email → id/uuid`.
+| Campo | Uso |
+| ----- | --- |
+| `enteredAt` | início do acesso |
+| `expiresAt` | data gravada no vínculo. Vem vazia quando o prazo é da turma, então **não use sozinha** |
+| `accessExpiresAt` | vencimento efetivo. `null` = sem vencimento |
+| `isActive` / `inactivatedAt` | `false` = aluno removido da turma, e quando |
+| `hasAccess` | resposta da própria Curseduca: o acesso vale agora? |
 
 ## Paginação
 
@@ -292,7 +277,7 @@ A Curseduca tem dezenas de endpoints (`/forums`, `/enrollments`, `/showcases`, e
 | Endpoint | Por que ainda não usamos |
 | -------- | ------------------------ |
 | `/showcases` | Vitrines — fora do escopo da Fase 0 |
-| `/api/reports/enrollments` | Matrículas — Fase 2/3 |
+| `/api/reports/enrollments` | Matrículas individuais, fora das turmas. Ainda não importadas ([ADR-0016](../decisions/0016-curseduca-access-import.md)) |
 | `/api/reports/answers` | Respostas de quiz — fora do escopo atual |
 | `/reports/progress` | Progresso por aluno — Fase 2 |
 | `/api/v1/members/report` | Gera CSV assíncrono enviado por e-mail — fluxo de admin, não consumível em loop |
@@ -311,5 +296,6 @@ Não há documentação pública de rate limit. Estratégias defensivas:
 
 - [ADR-0003 — Endpoints da Curseduca para o seed](../decisions/0003-curseduca-endpoints.md)
 - [ADR-0013 — Módulo de Members](../decisions/0013-members-module.md)
+- [ADR-0016 — Importação de acessos](../decisions/0016-curseduca-access-import.md)
 - [Swagger Contents/Lessons](https://clas.curseduca.pro/docs)
 - [Swagger Members](https://prof.curseduca.pro/docs)

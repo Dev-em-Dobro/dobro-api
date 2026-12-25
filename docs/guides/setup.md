@@ -92,12 +92,13 @@ Se aparecer erro 401/403, verifique a `CURSEDUCA_API_KEY`. Se aparecer timeout, 
 
 ```bash
 pnpm seed           # cursos / módulos / aulas
-pnpm seed:members   # alunos ativos (~10 min p/ 8k alunos)
+pnpm seed:products  # produtos e turmas que os liberam
+pnpm seed:members   # alunos e acessos
 ```
 
-Em produção, planeje quando rodar (não rode em tráfego alto — usa transações por curso e upserts sequenciais no seed de alunos).
+Em produção, planeje quando rodar (não rode em tráfego alto — usa transações por curso).
 
-> O `seed:members` consome a **Members API** em `prof.curseduca.pro` (subdomínio diferente, mesma autenticação). Detalhes em [ADR-0013](../decisions/0013-members-module.md).
+> O `seed:members` consome a **Members API** em `prof.curseduca.pro` (subdomínio diferente, mesma autenticação). Detalhes em [ADR-0016](../decisions/0016-curseduca-access-import.md).
 
 ## Adicionando o pnpm ao PATH (macOS/zsh)
 
