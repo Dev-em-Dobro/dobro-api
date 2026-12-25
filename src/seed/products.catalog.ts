@@ -38,12 +38,27 @@ export interface CatalogOffer {
 
 const plan = (name: string, ids: string[]): CatalogOffer[] => ids.map((id) => ({ id, plan: name }));
 
-// https://app.hub.la/edit/WYTPsZFrs0Qv4CHBdgRC/offers
+// O DevQuest é vendido por vários produtos da Hubla: https://app.hub.la/dashboard/products
+// Cada linha tem o id do produto e o da oferta principal, porque o aviso traz um ou outro.
 // O prazo de cada oferta ("Tempo de acesso ao produto") vem no próprio aviso.
 const HUBLA_DEVQUEST: CatalogOffer[] = [
-  { id: 'WYTPsZFrs0Qv4CHBdgRC' }, // produto
-  { id: 'Ez4OZaxlNBvPuRj7vY4V' }, // oferta principal
+  ...['WYTPsZFrs0Qv4CHBdgRC', 'Ez4OZaxlNBvPuRj7vY4V'], // Dev em Dobro
+  ...['1LxnCKlB3bMlzFjxFRFb', '8aH4cEEPOG7WyF00GrJ5'], // Clássico
+  ...['OShRXIZCyD4lyP0b9jAI', 'J5tGjJxNSeh2m4OztJCh'], // Imersão
+  ...['iFpBZ7ahoRDs44zsTUIH', '5hNqPagpvOZYz5D3rWRX'], // DevQuest Full Stack 2.0
+  ...['cvfd9p3VoqdKFhe2joGp', 'ZB75yPGwQVElh55BxMpn'], // DevQuest Full Stack
+].map((id) => ({ id }));
+
+// Vitalício: dá o Builders elite e o DevQuest sem o acompanhamento, como a turma 35.
+const HUBLA_BLACK_INFINITA = [
+  'YKPMuMwSBhPBb7UUuDlX',
+  'NZKc6aZXwbD4ihw9vvPN',
+  '6njIGlJgossHQysj6WA7',
+  'WzHaleRp5TWfaCiCyR2u',
+  'aOdZtdHjFnnoeWaVPNHy',
+  'aKMxLQaZtYwZO8NCHf74',
 ];
+const TMB_BLACK_INFINITA = 'ZBS345545R7';
 
 // Ofertas de um produto cadastrado que, mesmo assim, não liberam nada.
 export const HUBLA_OFFERS_WITHOUT_ACCESS = [
@@ -112,18 +127,12 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
         'n9TplXtRsbTfqhGHO7jV',
         '1mGgy9MVD11CJdnsLEov',
         'cXqc4mz6YZFE4GKjGFUz',
-        // Black Infinita (vitalício)
-        'YKPMuMwSBhPBb7UUuDlX',
-        'NZKc6aZXwbD4ihw9vvPN',
-        '6njIGlJgossHQysj6WA7',
-        'WzHaleRp5TWfaCiCyR2u',
-        'aOdZtdHjFnnoeWaVPNHy',
-        'aKMxLQaZtYwZO8NCHf74',
+        ...HUBLA_BLACK_INFINITA,
       ]),
     ],
     tmb: [
       ...plan('pro', ['1AS249898VN']),
-      ...plan('elite', ['3XB272209KV', '9DW254247E5', 'ZBS345545R7']),
+      ...plan('elite', ['3XB272209KV', '9DW254247E5', TMB_BLACK_INFINITA]),
     ],
   },
   {
@@ -134,8 +143,8 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
     groups: [2, 8, 9, 13, 14, 16, 17, 22, 23, 24, 26, 35],
     coursesFromGroups: [2, 8, 9, 13, 14, 16, 17, 22, 23, 24, 26, 35],
     exceptCourses: [MENTORSHIP, STARTER],
-    hubla: HUBLA_DEVQUEST,
-    tmb: TMB_DEVQUEST,
+    hubla: [...HUBLA_DEVQUEST, ...HUBLA_BLACK_INFINITA.map((id) => ({ id }))],
+    tmb: [...TMB_DEVQUEST, { id: TMB_BLACK_INFINITA }],
   },
   {
     // Separado porque a turma 35 (Black Infinita) não inclui o acompanhamento.

@@ -17,7 +17,7 @@ Não usam `x-api-key`. Sem a variável configurada, a rota responde `503`. As re
 Crie um webhook **novo**, sem mexer no da Comunidade Builders Club: cada um tem o próprio token.
 
 1. Em **Integrações**, crie um webhook e copie o token da aba **Autenticação** para `HUBLA_WEBHOOK_TOKEN`.
-2. Crie a regra com a URL acima, para os produtos do DevQuest e do Builders Club.
+2. Crie a regra com a URL acima, para estes produtos: Builders Club, DevQuest 2.0 - Black Friday e os cinco do DevQuest (Dev em Dobro, Clássico, Imersão, DevQuest Full Stack 2.0 e DevQuest Full Stack). Produto fora da regra não gera aviso.
 3. Marque só estes eventos:
 
 | Evento | Efeito |

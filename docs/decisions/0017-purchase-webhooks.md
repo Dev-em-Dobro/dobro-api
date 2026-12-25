@@ -24,7 +24,7 @@ Da documentação da Hubla:
 6. **Reembolso também encerra o acesso que a compra deu na Curseduca.** Não há código em comum entre as duas, então ligamos pela data: turma em que o aluno entrou de 1 dia antes a 3 dias depois da compra. Se nenhuma bater, nada é removido e o registro fica com `CONFERIR`.
 7. **Vale o e-mail digitado no checkout.** A conta Hubla pode ter outro e-mail, antigo.
 8. **Compra reativa aluno inativo**, e a importação da Curseduca não volta a bloqueá-lo.
-9. **Oferta fora do cadastro não libera nada** e fica registrada. No DevQuest, o cadastro é do produto, então oferta nova já funciona. A exceção é a lista `HUBLA_OFFERS_WITHOUT_ACCESS`, hoje só com o Backend Upgrade. Na TMB, cada oferta é cadastrada, porque o aviso não traz o produto. No Builders, é por oferta, porque é ela que define o nível.
+9. **Oferta fora do cadastro não libera nada** e fica registrada. No DevQuest, o cadastro é do produto, então oferta nova já funciona. A exceção é a lista `HUBLA_OFFERS_WITHOUT_ACCESS`, hoje só com o Backend Upgrade. Na TMB, cada oferta é cadastrada, porque o aviso não traz o produto. No Builders, é por oferta, porque é ela que define o nível. A Black Infinita libera os dois: Builders elite e DevQuest sem o acompanhamento.
 
 ## Alternativas consideradas
 
