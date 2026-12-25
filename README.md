@@ -6,9 +6,9 @@ Gateway HTTP de conteúdos e alunos da plataforma **Curseduca**. Mantém uma có
 
 ## Stack
 
-- Node.js 20+ / TypeScript 5
-- NestJS 10
-- Prisma 5 (Postgres / Neon)
+- Node.js 22.12+ / TypeScript 5
+- NestJS 11
+- Prisma 7 (Postgres / Neon)
 - Axios + Zod
 - pnpm 11+
 
@@ -69,6 +69,7 @@ dobro-api/
 │   │   ├── courses/           # GET /api/v1/courses[/...]
 │   │   ├── lessons/           # GET /api/v1/lessons/:id[/subtitles]
 │   │   ├── members/           # GET /api/v1/members[/...]
+│   │   ├── access/            # regra de acesso a produtos (sem endpoint ainda)
 │   │   └── health/            # GET /api/v1/health
 │   ├── seed/                  # pnpm seed / seed:members / seed:subtitles
 │   ├── app.module.ts
@@ -89,7 +90,8 @@ dobro-api/
 | `pnpm seed:subtitles:dry-run` | Simula o sync de legendas sem gravar no banco |
 | `pnpm prisma:migrate` | Cria/aplica migration em dev |
 | `pnpm prisma:studio` | Abre UI do Prisma para inspecionar o banco |
-| `pnpm lint` | Lint do código |
+| `pnpm test` | Testes (não precisam de banco) |
+| `pnpm lint` | Lint do código (`pnpm lint:fix` corrige) |
 | `pnpm format` | Prettier |
 
 ## Contribuindo

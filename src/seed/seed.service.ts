@@ -2,10 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { EnvService } from '../config/env.service';
 import { CurseducaService } from '../integrations/curseduca/curseduca.service';
-import type {
-  CurseducaContent,
-  CurseducaLesson,
-} from '../integrations/curseduca/curseduca.types';
+import type { CurseducaContent, CurseducaLesson } from '../integrations/curseduca/curseduca.types';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface SeedStats {

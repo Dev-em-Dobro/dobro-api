@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 import { PaginationMetadataDto } from '../../../common/dto/pagination.dto';
+import { MemberStatus } from '../../../generated/prisma/enums';
 
 export class MemberDto {
   @ApiProperty({ description: 'ID local na dobro-api' })
@@ -17,6 +18,9 @@ export class MemberDto {
 
   @ApiProperty({ description: 'Nome do aluno' })
   name!: string;
+
+  @ApiProperty({ enum: MemberStatus, description: 'INACTIVE bloqueia todos os acessos' })
+  status!: MemberStatus;
 
   @ApiPropertyOptional({ description: 'Data em que o aluno foi criado na Curseduca' })
   createdAtCurseduca?: Date | null;

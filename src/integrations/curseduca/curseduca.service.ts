@@ -81,17 +81,12 @@ export class CurseducaService {
   }
 
   async listMembersOfGroup(groupId: number): Promise<CurseducaGroupMember[]> {
-    return this.paginate<CurseducaGroupMember>(
-      this.membersHttp,
-      `/groups/${groupId}/members`,
-    );
+    return this.paginate<CurseducaGroupMember>(this.membersHttp, `/groups/${groupId}/members`);
   }
 
   async getPlayerVideo(videoUuid: string): Promise<CurseducaPlayerVideo> {
     try {
-      const { data } = await this.playerHttp.get<CurseducaPlayerVideo>(
-        `/videos/${videoUuid}`,
-      );
+      const { data } = await this.playerHttp.get<CurseducaPlayerVideo>(`/videos/${videoUuid}`);
       return data;
     } catch (error) {
       if (isAxiosError(error)) {
@@ -136,9 +131,7 @@ export class CurseducaService {
     } catch (error) {
       if (isAxiosError(error)) {
         const status = error.response?.status;
-        this.logger.error(
-          `Falha ao baixar legenda ${fileUrl} (status=${status ?? 'n/a'})`,
-        );
+        this.logger.error(`Falha ao baixar legenda ${fileUrl} (status=${status ?? 'n/a'})`);
       }
       throw error;
     }

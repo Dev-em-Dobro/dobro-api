@@ -76,3 +76,5 @@ Cada item abaixo está detalhado em um ADR — veja [`decisions/`](./decisions/)
 | 11 | Convenções da API REST (`/api/v1`, paginação, erros) | [0011](./decisions/0011-rest-api-conventions.md) |
 | 12 | Auth por API key (`x-api-key`) | [0012](./decisions/0012-api-key-auth.md) |
 | 13 | Módulo de Members com base mínima LGPD | [0013](./decisions/0013-members-module.md) |
+| 14 | Produtos e acessos, um acesso por compra | [0014](./decisions/0014-products-and-access.md) |
+| 15 | Prisma 7 e NestJS 11 | [0015](./decisions/0015-prisma-7-nestjs-11.md) |

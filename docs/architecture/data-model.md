@@ -7,13 +7,49 @@ erDiagram
     Course ||--o{ Module : possui
     Module ||--o{ Lesson : possui
     Lesson }o--o{ Tag : "via LessonTag"
+    Product }o--o{ Course : "via ProductCourse"
+    Product ||--o{ ProductExternalRef : "códigos externos"
+    Product ||--o{ AccessGrant : libera
+    Member ||--o{ AccessGrant : possui
     Member {
         int id PK
         int curseduca_id UK
         string uuid UK
         string email UK
         string name
+        enum status "ACTIVE | INACTIVE"
         datetime created_at_curseduca
+    }
+
+    Product {
+        int id PK
+        string slug UK
+        string name
+        string sales_url
+        bool is_listed
+        int order
+    }
+
+    ProductExternalRef {
+        int id PK
+        enum source
+        string external_id
+        int product_id FK
+        string plan
+        string label
+    }
+
+    AccessGrant {
+        int id PK
+        int member_id FK
+        int product_id FK
+        enum source
+        string external_id
+        string plan
+        enum status "ACTIVE | SUSPENDED | REVOKED"
+        string status_reason
+        datetime starts_at
+        datetime expires_at
     }
 
     Course {
@@ -154,6 +190,7 @@ por LGPD — ver [ADR-0013](../decisions/0013-members-module.md).
 | ----- | ---- | ------------------- | ----- |
 | `email` | string (UK) | `Member.email` | normalizado em lowercase + trim; chave do upsert |
 | `name` | string | `Member.name` | |
+| `status` | enum | local | `ACTIVE` (padrão) ou `INACTIVE`, que bloqueia todos os acessos |
 | `curseduca_id` | int? (UK) | `Member.id` | opcional pra resiliência se a API omitir |
 | `uuid` | string? (UK) | `Member.uuid` | idem |
 | `created_at_curseduca` | datetime? | `Member.createdAt` | quando o aluno foi criado na Curseduca |
@@ -166,6 +203,39 @@ por LGPD — ver [ADR-0013](../decisions/0013-members-module.md).
 > **Filtro de ATIVO**: o seed só replica membros com `situation === 'ACTIVE'` no
 > momento da execução. INATIVOS/BLOQUEADOS não entram. Quem expira "some
 > naturalmente" do banco na próxima execução (não fazemos soft-delete por enquanto).
+
+### `Product` (`products`) e `ProductCourse` (`product_courses`)
+
+O que o aluno compra e vê em "Treinamentos". Um produto libera um ou mais cursos. Decisão no [ADR-0014](../decisions/0014-products-and-access.md).
+
+| Campo | Tipo | Notas |
+| ----- | ---- | ----- |
+| `slug` | string (UK) | ex.: `devquest`, `builders-club` |
+| `sales_url` | string? | destino de quem não tem acesso |
+| `is_listed` | bool | `false` esconde da tela de Treinamentos |
+
+### `ProductExternalRef` (`product_external_refs`)
+
+Traduz o código de cada plataforma (grupo, oferta, code) para um produto. UK em `(source, external_id, product_id)`.
+
+| Campo | Tipo | Notas |
+| ----- | ---- | ----- |
+| `source` | enum | `CURSEDUCA`, `HUBLA`, `TMB`, `TICTO`, `HOTMART`, `PRINCIPIA`, `MANUAL` |
+| `external_id` | string | id na plataforma de origem |
+| `plan` | string? | nível dentro do produto, ex.: `pro`, `elite` |
+
+### `AccessGrant` (`access_grants`)
+
+Um acesso concedido: **uma linha por compra ou grupo**. UK em `(member_id, product_id, source, external_id)`.
+
+| Campo | Tipo | Notas |
+| ----- | ---- | ----- |
+| `external_id` | string | assinatura, pedido ou grupo na origem |
+| `status` | enum | `ACTIVE`, `SUSPENDED` (reversível), `REVOKED` (encerrado) |
+| `status_reason` / `status_changed_at` | string? / datetime | auditoria |
+| `starts_at` / `expires_at` | datetime / datetime? | `expires_at` nulo = sem expiração |
+
+A regra que decide se o aluno acessa um produto está em [`access.rules.ts`](../../src/modules/access/access.rules.ts).
 
 ## Mapeamento Curseduca → Dobro
 
@@ -192,7 +262,6 @@ Quando precisarmos:
 - Filtrar/listar por categoria → criar tabela `Category` e migrar `category_name`/`category_slug`.
 - Multi-tenant (mais de uma conta Curseduca) → adicionar `tenant_id` em todas as tabelas + índice composto.
 - Versionamento de conteúdo → snapshot via `content_versions`.
-- **Dashboards de matrícula / expiração** → tabela `MemberGroup` (n:n entre `Member` e turmas) com `enteredAt`/`expiresAt` — hoje não modelamos porque a única finalidade era "saber quem é aluno ativo".
 - **Soft-delete de alunos removidos** → adicionar `deleted_at` em `members` e marcar quem sair da Curseduca entre rodadas.
 
 Toda mudança nesse modelo gera **migration Prisma** + **atualização deste documento**.

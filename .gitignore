@@ -26,6 +26,7 @@ pnpm-debug.log*
 .DS_Store
 
 # Prisma
+src/generated/
 prisma/*.db
 prisma/*.db-journal
 

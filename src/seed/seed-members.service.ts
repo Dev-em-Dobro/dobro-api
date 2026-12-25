@@ -158,9 +158,7 @@ export class SeedMembersService {
         name: (m.name ?? existing?.name ?? '').trim(),
         curseducaId: m.id ?? enriched?.id ?? existing?.curseducaId,
         uuid: m.uuid ?? enriched?.uuid ?? existing?.uuid,
-        createdAtCurseduca: m.createdAt
-          ? new Date(m.createdAt)
-          : existing?.createdAtCurseduca,
+        createdAtCurseduca: m.createdAt ? new Date(m.createdAt) : existing?.createdAtCurseduca,
       };
 
       byEmail.set(email, consolidated);

@@ -31,6 +31,8 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [ADR-0011 — Convenções da API REST (Fase 1)](./decisions/0011-rest-api-conventions.md)
 - [ADR-0012 — Autenticação por API key (`x-api-key`)](./decisions/0012-api-key-auth.md)
 - [ADR-0013 — Módulo de Members (alunos) com base mínima LGPD](./decisions/0013-members-module.md)
+- [ADR-0014 — Produtos e acessos](./decisions/0014-products-and-access.md)
+- [ADR-0015 — Prisma 7 e NestJS 11](./decisions/0015-prisma-7-nestjs-11.md)
 
 ### Guias práticos
 

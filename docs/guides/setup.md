@@ -2,7 +2,7 @@
 
 ## Pré-requisitos
 
-- **Node.js 20+** (testado em Node 24)
+- **Node.js 22.12+**
 - **pnpm 11+** (`npm i -g pnpm` ou via Corepack)
 - Acesso ao **Postgres** alvo (recomendado: Neon, já configurado)
 - **API key da Curseduca** com permissão para os endpoints `/api/reports/*`
