@@ -168,7 +168,7 @@ Lookup direto (não precisa URL-encode em emails normais). Email é normalizado 
       "grants": [
         { "source": "CURSEDUCA", "externalId": "2", "name": "DevQuest Full Stack 2.0 - alunos 1 ano", "expiresAt": "2027-06-01T00:00:00.000Z" }
       ],
-      "courses": [{ "id": 10, "slug": "devquest-20-frontend", "title": "DevQuest 2.0 Frontend" }]
+      "courses": [{ "id": 10, "slug": "devquest-20-frontend", "title": "DevQuest 2.0 Frontend", "section": "DevQuest 2.0" }]
     }
   ]
 }
@@ -177,6 +177,7 @@ Lookup direto (não precisa URL-encode em emails normais). Email é normalizado 
 - Com mais de uma turma valendo, `expiresAt` do produto é a data mais distante.
 - Aluno inativo ou com tudo vencido recebe `200` com `hasAccess: false`. `404` significa que o aluno não existe.
 - Use `hasAccess` para liberar ou bloquear. Não recalcule pela data.
+- `courses` vem na ordem da vitrine da Curseduca. `section` é o título da seção (`null` = fora da vitrine).
 
 ### "Quero listar/pesquisar alunos"
 

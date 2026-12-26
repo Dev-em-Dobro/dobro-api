@@ -91,6 +91,8 @@ pnpm audit:access    # compara com a Curseduca e gera os relatórios
 
 `seed:products` e `seed:members` têm versão `:dry-run`. O `audit:access` só lê.
 
+A ordem e as seções dos cursos vêm da vitrine da Curseduca. Mudou a vitrine? Rode `pnpm seed:products` de novo.
+
 As turmas e os produtos ficam em [`products.catalog.ts`](../../src/seed/products.catalog.ts). As regras estão no [ADR-0016](../decisions/0016-curseduca-access-import.md).
 
 ### Resumo do `seed:members`

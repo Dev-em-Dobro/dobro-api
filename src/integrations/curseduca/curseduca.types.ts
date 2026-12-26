@@ -102,6 +102,16 @@ export interface CurseducaLesson {
   tags: CurseducaLessonTag[];
 }
 
+// GET /showcases: a vitrine que o aluno vê, com os cursos separados em seções.
+export interface CurseducaShowcase {
+  content: Array<{
+    id: number;
+    name: string;
+    order: number;
+    contents?: Array<{ contentId: number; order: number }>;
+  }>;
+}
+
 // --- Members / Groups -------------------------------------------------
 //
 // O endpoint GET /members retorna um payload com PII completa do membro.

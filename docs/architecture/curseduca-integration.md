@@ -242,6 +242,17 @@ Vínculos dos alunos com uma turma. É daqui que saem os acessos.
 | `isActive` / `inactivatedAt` | `false` = aluno removido da turma, e quando |
 | `hasAccess` | resposta da própria Curseduca: o acesso vale agora? |
 
+### `GET /showcases` (Contents API)
+
+A vitrine que o aluno vê. O `seed:products` usa para ordenar os cursos de cada produto e separá-los por seção. Não tem paginação.
+
+| Campo | Uso |
+| ----- | --- |
+| `content[].name` | título da seção |
+| `content[].order` | posição da seção (ex.: "Projetos") |
+| `content[].contents[].contentId` | id do curso |
+| `content[].contents[].order` | posição do curso dentro da seção |
+
 ## Paginação
 
 > ⚠️ **A Curseduca tem inconsistência entre endpoints:**
@@ -276,7 +287,6 @@ A Curseduca tem dezenas de endpoints (`/forums`, `/enrollments`, `/showcases`, e
 
 | Endpoint | Por que ainda não usamos |
 | -------- | ------------------------ |
-| `/showcases` | Vitrines — fora do escopo da Fase 0 |
 | `/api/reports/enrollments` | Matrículas individuais, fora das turmas. Não importadas, por decisão ([ADR-0016](../decisions/0016-curseduca-access-import.md)) |
 | `/api/reports/answers` | Respostas de quiz — fora do escopo atual |
 | `/reports/progress` | Progresso por aluno — Fase 2 |

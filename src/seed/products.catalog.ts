@@ -167,6 +167,7 @@ const AI_FOR_DEVS_2 = 'curso-ia-para-devs-copia-2025-09-02-10-53-14';
 const EBOOK_VSCODE = 'ebook-como-masterizar-e-ser-mais-produtivo-no-vs-code';
 const EBOOK_CAREER = 'ebook-como-se-destacar-no-mercado-de-trabalho';
 
+// A ordem daqui é a ordem dos cards: a mesma das seções da vitrine da Curseduca.
 export const PRODUCT_CATALOG: CatalogProduct[] = [
   {
     // Tem plataforma própria. O acesso vem só das compras na Hubla e na TMB.
@@ -230,6 +231,37 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
     tmb: TMB_DEVQUEST,
   },
   {
+    slug: 'devquest-fullstack',
+    name: 'DevQuest Fullstack',
+    groups: [30],
+    coursesFromGroups: [30],
+  },
+  {
+    slug: 'aplicativo',
+    name: 'Aplicativo',
+    groups: [18],
+    coursesFromGroups: [18],
+  },
+  {
+    slug: 'ia-para-devs-2',
+    name: 'IA para Devs (nova versão)',
+    groups: [32],
+    courses: [AI_FOR_DEVS_2],
+  },
+  {
+    slug: 'formacao-ia-automacoes',
+    name: 'Formação IA e Automações',
+    groups: [34],
+    coursesFromGroups: [34],
+  },
+  { slug: 'botflix', name: 'BotFlix', groups: [11], coursesFromGroups: [11] },
+  {
+    slug: 'freela-com-ia',
+    name: 'Freela com IA',
+    groups: [12, 25, 28, 32],
+    courses: [FREELA],
+  },
+  {
     slug: 'devquest-1',
     name: 'DevQuest 1.0',
     groups: [15],
@@ -243,52 +275,10 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
     coursesFromGroups: [1],
   },
   {
-    slug: 'devquest-fullstack',
-    name: 'DevQuest Fullstack',
-    groups: [30],
-    coursesFromGroups: [30],
-  },
-  {
-    slug: 'devquest-starter',
-    name: 'DevQuest Starter com IA',
-    groups: [3, 9, 16],
-    courses: [STARTER],
-  },
-  {
-    slug: 'formacao-ia-automacoes',
-    name: 'Formação IA e Automações',
-    groups: [34],
-    coursesFromGroups: [34],
-  },
-  {
-    slug: 'aplicativo',
-    name: 'Aplicativo',
-    groups: [18],
-    coursesFromGroups: [18],
-  },
-  {
-    slug: 'freela-com-ia',
-    name: 'Freela com IA',
-    groups: [12, 25, 28, 32],
-    courses: [FREELA],
-  },
-  {
-    slug: 'produtividade-maxima',
-    name: 'Produtividade máxima para devs',
-    groups: [25, 31, 32],
-    courses: [PRODUCTIVITY],
-  },
-  {
-    slug: 'ia-para-devs',
-    name: 'IA para Devs',
-    groups: [20, 21, 25],
-    courses: [AI_FOR_DEVS],
-  },
-  {
-    slug: 'ia-para-devs-2',
-    name: 'IA para Devs (nova versão)',
-    groups: [32],
-    courses: [AI_FOR_DEVS_2],
+    slug: 'acelere-sua-carreira',
+    name: 'Acelere sua carreira',
+    groups: [4],
+    coursesFromGroups: [4],
   },
   {
     slug: 'logica-de-programacao',
@@ -297,10 +287,10 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
     coursesFromGroups: [29],
   },
   {
-    slug: 'acelere-sua-carreira',
-    name: 'Acelere sua carreira',
-    groups: [4],
-    coursesFromGroups: [4],
+    slug: 'produtividade-maxima',
+    name: 'Produtividade máxima para devs',
+    groups: [25, 31, 32],
+    courses: [PRODUCTIVITY],
   },
   {
     slug: 'aceleracao-dev',
@@ -308,7 +298,12 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
     groups: [6],
     coursesFromGroups: [6],
   },
-  { slug: 'botflix', name: 'BotFlix', groups: [11], coursesFromGroups: [11] },
+  {
+    slug: 'devquest-starter',
+    name: 'DevQuest Starter com IA',
+    groups: [3, 9, 16],
+    courses: [STARTER],
+  },
   {
     slug: 'ebook-vs-code',
     name: 'E-book VS Code',
@@ -320,5 +315,11 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
     name: 'E-book Mercado de trabalho',
     groups: [7, 19, 21, 25],
     courses: [EBOOK_CAREER],
+  },
+  {
+    slug: 'ia-para-devs',
+    name: 'IA para Devs',
+    groups: [20, 21, 25],
+    courses: [AI_FOR_DEVS],
   },
 ];

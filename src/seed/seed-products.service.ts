@@ -5,6 +5,7 @@ import { CurseducaService } from '../integrations/curseduca/curseduca.service';
 import type { CurseducaContent, CurseducaGroup } from '../integrations/curseduca/curseduca.types';
 import { PrismaService } from '../prisma/prisma.service';
 
+import { showcaseSections, sortByShowcase } from './course-order.rules';
 import { CatalogProduct, PRODUCT_CATALOG } from './products.catalog';
 
 export interface SeedProductsStats {
@@ -14,6 +15,8 @@ export interface SeedProductsStats {
   groupsOutsideCatalog: string[];
   // Cursos das turmas que não estão no banco, em geral por ainda não terem aulas.
   coursesNotImported: string[];
+  // Cursos sem posição na vitrine da Curseduca: ficam no fim do produto.
+  coursesOutsideShowcase: string[];
   dryRun: boolean;
 }
 
@@ -29,10 +32,15 @@ export class SeedProductsService {
 
   async run(catalog: CatalogProduct[] = PRODUCT_CATALOG): Promise<SeedProductsStats> {
     const dryRun = this.env.dryRun;
-    const [contents, groups] = await Promise.all([
+    const [allContents, groups, showcase] = await Promise.all([
       this.curseduca.listAllContents(),
       this.curseduca.listAllGroups(),
+      this.curseduca.getShowcase(),
     ]);
+    const sections = showcaseSections(showcase);
+    // Sem a vitrine, todos os produtos perderiam a ordem.
+    if (sections.size === 0) throw new Error('A vitrine da Curseduca veio vazia');
+    const contents = sortByShowcase(allContents, sections, (c) => c.id);
     const courseIds = new Map(
       (await this.prisma.course.findMany({ select: { id: true, slug: true } })).map((c) => [
         c.slug,
@@ -52,12 +60,19 @@ export class SeedProductsService {
     }));
 
     const inCatalog = new Set(catalog.flatMap((p) => p.groups));
+    const sectionOf = new Map(
+      contents.map((c) => [courseIds.get(c.slug), sections.get(c.id) ?? null]),
+    );
+    const linked = new Set(resolved.flatMap((r) => r.courseIds));
     const stats: SeedProductsStats = {
       products: resolved.length,
       courses: resolved.reduce((sum, r) => sum + r.courseIds.length, 0),
       groups: resolved.reduce((sum, r) => sum + r.refs.length, 0),
       groupsOutsideCatalog: groups.filter((g) => !inCatalog.has(g.id)).map(describeGroup),
       coursesNotImported: [...notImported],
+      coursesOutsideShowcase: contents
+        .filter((c) => !sections.has(c.id) && linked.has(courseIds.get(c.slug) ?? -1))
+        .map((c) => c.slug),
       dryRun,
     };
     if (stats.groupsOutsideCatalog.length > 0) {
@@ -89,7 +104,12 @@ export class SeedProductsService {
 
           await tx.productCourse.deleteMany({ where: { productId } });
           await tx.productCourse.createMany({
-            data: item.courseIds.map((courseId) => ({ productId, courseId })),
+            data: item.courseIds.map((courseId, order) => ({
+              productId,
+              courseId,
+              order,
+              section: sectionOf.get(courseId) ?? null,
+            })),
           });
           await tx.productExternalRef.deleteMany({ where: { productId, source: 'CURSEDUCA' } });
           await tx.productExternalRef.createMany({
@@ -140,15 +160,20 @@ export function coursesOfGroup(contents: CurseducaContent[], groupId: number): s
   return contents.filter((c) => c.groups?.some((g) => g.id === groupId)).map((c) => c.slug);
 }
 
+/** Slugs dos cursos do produto, na mesma ordem de `contents`. */
 export function resolveCourseSlugs(
   product: CatalogProduct,
   contents: CurseducaContent[],
 ): string[] {
   const except = new Set(product.exceptCourses);
-  const fromGroups = (product.coursesFromGroups ?? [])
-    .flatMap((id) => coursesOfGroup(contents, id))
-    .filter((slug) => !except.has(slug));
-  const slugs = [...new Set([...fromGroups, ...(product.courses ?? [])])];
+  const wanted = new Set(
+    (product.coursesFromGroups ?? [])
+      .flatMap((id) => coursesOfGroup(contents, id))
+      .filter((slug) => !except.has(slug)),
+  );
+  product.courses?.forEach((slug) => wanted.add(slug));
+  const inOrder = contents.map((c) => c.slug).filter((slug) => wanted.has(slug));
+  const slugs = [...new Set([...inOrder, ...wanted])];
 
   if (product.groups.length > 0 && slugs.length === 0) {
     throw new Error(`${product.slug}: nenhum curso encontrado nas turmas informadas`);

@@ -23,6 +23,11 @@ describe('resolveCourseSlugs', () => {
     expect(resolveCourseSlugs(product, contents)).toEqual(['b', 'c']);
   });
 
+  it('segue a ordem dos conteúdos, e não a das turmas', () => {
+    const product = { ...base, coursesFromGroups: [2, 1], courses: ['c'] };
+    expect(resolveCourseSlugs(product, [...contents].reverse())).toEqual(['c', 'b', 'a']);
+  });
+
   it('falha se um produto com turma ficar sem curso', () => {
     expect(() => resolveCourseSlugs({ ...base, coursesFromGroups: [99] }, contents)).toThrow(
       'nenhum curso',

@@ -214,6 +214,8 @@ O que o aluno compra e vê em "Treinamentos". Um produto libera um ou mais curso
 | `platform_url` | string? | plataforma própria do produto, destino de quem tem acesso. Nulo: os cursos são abertos na nova plataforma |
 | `is_listed` | bool | `true`: todos veem o card, com cadeado para quem não tem. `false`: só quem tem acesso vê |
 
+`ProductCourse.order` é a posição do curso dentro do produto, e `section`, o título da seção onde ele aparece. O `seed:products` copia os dois da vitrine da Curseduca (`GET /showcases`): seção por seção, de cima para baixo. Curso fora da vitrine vai para o fim.
+
 ### `ProductExternalRef` (`product_external_refs`)
 
 Traduz o código de cada plataforma (grupo, oferta, code) para um produto. UK em `(source, external_id, product_id)`.

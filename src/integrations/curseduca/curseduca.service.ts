@@ -13,6 +13,7 @@ import type {
   CurseducaPaginated,
   CurseducaPlayerCaption,
   CurseducaPlayerVideo,
+  CurseducaShowcase,
 } from './curseduca.types';
 
 // A Members API aceita até 1000 por página. O padrão geral (100) existe por
@@ -75,6 +76,11 @@ export class CurseducaService {
 
   async listAllLessons(): Promise<CurseducaLesson[]> {
     return this.paginate<CurseducaLesson>(this.http, '/api/reports/lessons');
+  }
+
+  async getShowcase(): Promise<CurseducaShowcase> {
+    const { data } = await this.http.get<CurseducaShowcase>('/showcases');
+    return data;
   }
 
   async listAllMembers(): Promise<CurseducaMember[]> {

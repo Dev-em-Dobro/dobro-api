@@ -28,7 +28,10 @@ export class MemberAccessService {
       where: { OR: [{ isListed: true }, { id: { in: [...access.keys()] } }] },
       include: {
         externalRefs: true,
-        courses: { include: { course: { select: { id: true, slug: true, title: true } } } },
+        courses: {
+          include: { course: { select: { id: true, slug: true, title: true } } },
+          orderBy: { order: 'asc' },
+        },
       },
       orderBy: { order: 'asc' },
     });
@@ -56,7 +59,7 @@ export class MemberAccessService {
                 ?.label ?? null,
             expiresAt,
           })),
-          courses: product.courses.map(({ course }) => course),
+          courses: product.courses.map(({ course, section }) => ({ ...course, section })),
         };
       }),
     };

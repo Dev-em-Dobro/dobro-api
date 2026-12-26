@@ -39,6 +39,14 @@ export class AccessCourseDto {
 
   @ApiProperty()
   title!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Projetos',
+    description: 'Seção da vitrine. Os cursos vêm em ordem, com os da mesma seção juntos',
+  })
+  section!: string | null;
 }
 
 export class ProductAccessDto {

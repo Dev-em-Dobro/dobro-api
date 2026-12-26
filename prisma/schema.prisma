@@ -202,6 +202,10 @@ model Product {
 model ProductCourse {
   productId Int @map("product_id")
   courseId  Int @map("course_id")
+  // Posição do curso dentro do produto: a mesma da vitrine da Curseduca.
+  order     Int     @default(0)
+  // Seção da vitrine onde o curso aparece (ex.: "Projetos"). Nulo: fora da vitrine.
+  section   String?
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)

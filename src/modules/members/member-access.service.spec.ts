@@ -23,7 +23,7 @@ function setup(member: object | null) {
     salesUrl: null,
     platformUrl: null,
     externalRefs: [{ source: 'CURSEDUCA', externalId: '17', label: 'Turma 5 anos' }],
-    courses: [{ course: { id: 10, slug: 'curso', title: 'Curso' } }],
+    courses: [{ section: 'Projetos', course: { id: 10, slug: 'curso', title: 'Curso' } }],
   });
   const findMany = jest
     .fn()
@@ -47,10 +47,12 @@ describe('MemberAccessService', () => {
     expect(findMany.mock.calls[0][0].where).toEqual({
       OR: [{ isListed: true }, { id: { in: [2] } }],
     });
+    expect(findMany.mock.calls[0][0].include.courses.orderBy).toEqual({ order: 'asc' });
     expect(products[0]).toMatchObject({ hasAccess: false, expiresAt: null, grants: [] });
     expect(products[1]).toMatchObject({
       hasAccess: true,
       expiresAt: FUTURE,
+      courses: [{ id: 10, slug: 'curso', title: 'Curso', section: 'Projetos' }],
       grants: [{ externalId: '17', name: 'Turma 5 anos', expiresAt: FUTURE }],
     });
   });
