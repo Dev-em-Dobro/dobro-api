@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { VideoProvider } from '@prisma/client';
+import { VideoProvider } from '../../../generated/prisma/client';
 
 export class LessonSubtitleDto {
   @ApiProperty()

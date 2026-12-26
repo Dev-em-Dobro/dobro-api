@@ -31,6 +31,12 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [ADR-0011 — Convenções da API REST (Fase 1)](./decisions/0011-rest-api-conventions.md)
 - [ADR-0012 — Autenticação por API key (`x-api-key`)](./decisions/0012-api-key-auth.md)
 - [ADR-0013 — Módulo de Members (alunos) com base mínima LGPD](./decisions/0013-members-module.md)
+- [ADR-0014 — Produtos e acessos](./decisions/0014-products-and-access.md)
+- [ADR-0015 — Prisma 7 e NestJS 11](./decisions/0015-prisma-7-nestjs-11.md)
+- [ADR-0016 — Importação de acessos da Curseduca](./decisions/0016-curseduca-access-import.md)
+- [ADR-0017 — Webhooks de compra](./decisions/0017-purchase-webhooks.md)
+- [ADR-0018 — Histórico de compras](./decisions/0018-purchase-history.md)
+- [Guia dos webhooks](./guides/webhooks.md)
 
 ### Guias práticos
 

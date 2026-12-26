@@ -1,13 +1,12 @@
 # Runbook — Executando o seed
 
-A dobro-api tem **dois seeds independentes** — um para conteúdos (cursos/aulas)
-e outro para alunos (members). Eles podem ser executados em qualquer ordem e
-não compartilham estado.
+Os seeds copiam dados da Curseduca para a dobro-api. Rode **conteúdos → produtos → alunos**: os acessos dependem dos produtos, e os produtos dependem dos cursos.
 
 | Seed | Comando | O que importa | Frequência |
 | ---- | ------- | ------------- | ---------- |
 | Conteúdos | `pnpm seed` | `courses`, `modules`, `lessons`, `tags` | semanal (cron) |
-| Alunos | `pnpm seed:members` | `members` (só `situation=ACTIVE`) | semanal (cron) |
+| Produtos | `pnpm seed:products` | `products`, `product_courses`, `product_external_refs` | manual |
+| Alunos e acessos | `pnpm seed:members` | `members`, `access_grants` | manual |
 | Legendas | `pnpm seed:subtitles` | `lesson_subtitles` (Curseduca + Panda) | manual |
 
 Cada seed tem sua versão `:dry-run` (não grava no banco, só loga estatísticas).
@@ -17,7 +16,9 @@ Cada seed tem sua versão `:dry-run` (não grava no banco, só loga estatística
 | Situação | Comando |
 | -------- | ------- |
 | Banco vazio, primeira carga de conteúdos | `pnpm seed` |
-| Banco vazio, primeira carga de alunos | `pnpm seed:members` |
+| Banco vazio, primeira carga de alunos | `pnpm seed:products` e depois `pnpm seed:members` |
+| Conferir os acessos com a Curseduca | `pnpm audit:access` |
+| Trazer as compras antigas da Hubla e da TMB | `pnpm import:history <pasta>` |
 | Validar API key/integração sem gravar | `pnpm seed:dry-run` ou `pnpm seed:members:dry-run` |
 | Resincronizar após mudanças na Curseduca | `pnpm seed` / `pnpm seed:members` (idempotente) |
 | Importar legendas das aulas de vídeo | `pnpm seed:subtitles` (após `pnpm seed`) |
@@ -45,8 +46,6 @@ ou em dry-run:
 
 ```bash
 pnpm seed:dry-run
-# equivale a
-DRY_RUN=true pnpm seed
 ```
 
 ### O que acontece em ordem
@@ -80,88 +79,91 @@ flowchart TB
 [Seed] Resumo: {"courses":12,"modules":48,"lessons":480,"tags":120,"orphanLessons":0,"dryRun":false}
 ```
 
-## Seed de alunos (`pnpm seed:members`)
+## Produtos e acessos
+
+Nesta ordem, com os cursos já importados (`pnpm seed`):
 
 ```bash
-pnpm seed:members
-# ou em dry-run:
-pnpm seed:members:dry-run
+pnpm seed:products   # produtos, cursos de cada um e turmas que os liberam
+pnpm seed:members    # alunos e acessos
+pnpm audit:access    # compara com a Curseduca e gera os relatórios
 ```
 
-> ⏱️ **Demora ~10 minutos** para ~8 mil alunos. Tempo dominado por (a) o cruzamento
-> com `/groups/{id}/members` e (b) os ~7.500 upserts no Neon (rede serverless).
-> Em ambiente local com banco próximo, fica em ~5 min.
+`seed:products` e `seed:members` têm versão `:dry-run`. O `audit:access` só lê.
 
-### O que acontece em ordem
+A ordem e as seções dos cursos vêm da vitrine da Curseduca. Mudou a vitrine? Rode `pnpm seed:products` de novo.
 
-```mermaid
-flowchart TB
-    A[Inicia AppContext com SeedMembersModule] --> B[GET /members com paginação]
-    B --> C[GET /groups]
-    C --> D[Para cada grupo: GET /groups/&#123;id&#125;/members]
-    D --> E[Monta índice email → &#123;id, uuid&#125;]
-    E --> F[Filtra /members onde situation = ACTIVE]
-    F --> G[Consolida: para cada email ativo, enriquece id/uuid via índice]
-    G --> H{DRY_RUN?}
-    H -- sim --> I[Imprime amostra + stats — sem gravar]
-    H -- não --> J[upsert por email — N requisições sequenciais]
-    J --> K[Loga stats e fecha contexto]
-```
+As turmas e os produtos ficam em [`products.catalog.ts`](../../src/seed/products.catalog.ts). As regras estão no [ADR-0016](../decisions/0016-curseduca-access-import.md).
 
-### Output esperado (último seed real, 7.598 alunos)
-
-```
-[SeedMembersService] Iniciando seed de alunos
-[CurseducaService] Total recebido de /members: 7991 item(ns) (totalCount=7991)
-[CurseducaService] Buscando /groups (page 1, offset=0, limit=100)
-[CurseducaService] Total recebido de /groups: 29 item(ns)
-...
-[CurseducaService] Total recebido de /groups/1/members: 6751 item(ns)
-[SeedMembersService] Índice de id Curseduca montado: 7308 emails únicos a partir de 16196 associações
-[SeedMembersService] Ativos após filtro de situation: 7599
-[SeedMembersService] Alunos consolidados prontos para upsert: 7598
-[SeedMembersService] Seed de alunos finalizado — ativos=7599, upserted=7598, comId=7598, semId=0
-[SeedMembers] Resumo: {
-  "membersFromList": 7991,         // total retornado por /members
-  "membersFromGroups": 16196,      // total de associações em grupos (com repetição)
-  "groupsScanned": 29,
-  "activeAfterFilter": 7599,       // ACTIVE em /members
-  "resolvedWithCurseducaId": 7598, // têm id/uuid Curseduca
-  "withoutCurseducaId": 0,
-  "upserted": 7598,
-  "skippedMissingEmail": 1,
-  "dryRun": false
-}
-```
-
-### Estatísticas reportadas
+### Resumo do `seed:members`
 
 | Campo | Significado |
 | ----- | ----------- |
-| `membersFromList` | total bruto retornado por `/members` (inclui inativos) |
-| `membersFromGroups` | soma de associações em grupos (1 aluno em N grupos conta N vezes) |
-| `groupsScanned` | quantos grupos foram varridos |
-| `activeAfterFilter` | quantos sobraram após filtrar `situation === 'ACTIVE'` |
-| `resolvedWithCurseducaId` / `withoutCurseducaId` | quantos têm e quantos não têm `id` Curseduca |
-| `upserted` | quantos foram efetivamente persistidos (0 em dry-run) |
-| `skippedMissingEmail` | descartados por estar sem email no payload |
-| `dryRun` | true/false |
+| `members.skipped` | alunos sem e-mail. Corrija o cadastro na Curseduca e rode de novo |
+| `memberConflicts` | aluno trocou para um e-mail que já é de outro cadastro. Resolva manualmente |
+| `groups.failed` | turmas não lidas. O comando termina com erro; rode de novo |
+| `groups.withoutProduct` | turmas fora do catálogo. Os alunos delas **não recebem acesso** por elas |
+| `grants` | acessos criados, alterados e sem mudança |
+| `linksWithoutMember` | vínculos de alunos que não vieram em `/members` |
+
+### Relatórios do `audit:access`
+
+São dois CSVs em `reports/`, que abrem direto no Excel. **Contêm e-mails de alunos**: não compartilhe e apague depois de usar.
+
+`acessos-*.csv` lista as divergências por aluno e produto:
+
+| `type` | Significado |
+| ------ | ----------- |
+| `FALTA_ACESSO` | tem na Curseduca e não tem aqui: seria bloqueado na virada |
+| `ACESSO_A_MAIS` | tem aqui e não tem na Curseduca |
+| `DATA_DIFERENTE` | os dois liberam, com vencimentos diferentes |
+
+`turmas-*.csv` mostra os produtos de cada turma e os cursos que os alunos dela perderiam ou ganhariam.
+
+## Histórico de compras (`pnpm import:history`)
+
+Traz as compras da Hubla e da TMB feitas antes dos webhooks. As regras estão no [ADR-0018](../decisions/0018-purchase-history.md).
+
+1. Exporte os arquivos para uma pasta **fora do repositório**: eles têm dados pessoais.
+   - **Hubla**: Vendas → Exportar faturas (`.xlsx`). O período máximo é de um ano; use quantos arquivos precisar.
+   - **TMB**: exportação de pedidos (`.csv`), sem filtro de período nem de produto.
+2. Rode `pnpm seed:products` e `pnpm seed:members`, para ter as ofertas e os alunos.
+3. Gere o relatório, que não grava nada: `pnpm import:history "C:/pasta"`.
+4. Confira os dois CSVs em `reports/` e, se estiver certo, grave: `pnpm import:history "C:/pasta" --apply`.
+
+Pode rodar de novo com arquivos mais novos: só muda o que ela mesma criou, nunca o que veio dos webhooks.
+
+`historico-ofertas` compara, por oferta, o prazo usado com o que a Curseduca deu. `historico-compras` lista o que merece conferência:
+
+| Situação | Significado | O que `--apply` faz |
+| -------- | ----------- | ------------------- |
+| `GANHA_PRAZO` | a compra vence depois da Curseduca | grava o prazo da compra |
+| `GANHA_ACESSO` | pagou e está sem acesso na Curseduca | libera |
+| `CONTA_NOVA` | pagou e não há aluno com esse e-mail | cria o aluno e libera |
+| `EM_ATRASO_COM_ACESSO` e `EM_ATRASO_SEM_ACESSO` | parcela em atraso | não muda o acesso; guarda o prazo da compra para quando regularizar |
+| `ENCERRADA_COM_ACESSO` | reembolsada ou cancelada, com a turma ainda ativa | nada |
+| `ALUNO_INATIVO` | pagou, mas está inativo na Curseduca | nada |
+| `SEM_CADASTRO` | oferta que não libera nenhum produto aqui | nada |
+| `MENSAL` | assinatura mensal: o arquivo não diz se continua ativa | nada |
+
+A coluna `outra_compra_valida` ajuda a separar quem reembolsou e comprou de novo.
 
 ## Idempotência
 
-Ambos os seeds são seguros para rodar **N vezes**.
+Todos os seeds são seguros para rodar **N vezes**.
 
 | Seed | Chave de upsert | Como dedup |
 | ---- | --------------- | ---------- |
 | Conteúdos | `curseduca_id` `@unique` por entidade | `prisma.X.upsert({ where: { curseducaId }, ... })` |
-| Alunos | `email` normalizado `@unique` | `prisma.member.upsert({ where: { email }, ... })` |
+| Alunos | `curseduca_id`, depois `email` | compara com o banco e grava só o que mudou |
+| Acessos | aluno + produto + origem + turma | idem |
 
 Detalhes em [ADR-0006](../decisions/0006-seed-idempotent-upsert.md) e
 [ADR-0013](../decisions/0013-members-module.md).
 
 > ⚠️ **`Module` usa ID sintético**. Se um módulo for **renomeado** na Curseduca, o seed criará uma nova linha em `modules` e a antiga ficará órfã (sem lessons). Limpeza manual recomendada nesse caso. Detalhes em [ADR-0004](../decisions/0004-module-synthetic-id.md).
 
-> ⚠️ **Alunos que ficam INACTIVE/BLOCKED na Curseduca continuam no banco local** até a próxima execução semanal. Não fazemos soft-delete. Ver [ADR-0013](../decisions/0013-members-module.md) — "Negativas / trade-offs".
+> ⚠️ **Mudanças na Curseduca só chegam aqui quando o `seed:members` roda.** Alunos inativados passam a `status = INACTIVE`; não apagamos ninguém.
 
 ## Estatísticas do seed de conteúdos
 
@@ -206,17 +208,15 @@ Ação: revisar o curso na Curseduca e ajustar permissão, ou aceitar como _wont
 Caso algum seed grave dados inconsistentes (improvável dado o desenho transacional), as opções são:
 
 1. **Reverter para snapshot do banco** (Neon faz branch/point-in-time).
-2. **Apagar tabelas e rodar de novo**:
+2. **Apagar só os acessos importados e rodar de novo**:
 
 ```sql
--- Conteúdos
-TRUNCATE TABLE lesson_tags, lessons, modules, tags, courses RESTART IDENTITY CASCADE;
-
--- Alunos (independente das demais)
-TRUNCATE TABLE members RESTART IDENTITY;
+DELETE FROM access_grants WHERE source = 'CURSEDUCA';
 ```
 
-Depois `pnpm seed` e/ou `pnpm seed:members`.
+Depois `pnpm seed:members`.
+
+> ⚠️ Não use `TRUNCATE ... CASCADE` em `members`, `products` ou `courses`. Ele apaga junto os acessos da Hubla, da TMB e os manuais, que a Curseduca não tem como devolver.
 
 ## Seed de legendas (`pnpm seed:subtitles`)
 

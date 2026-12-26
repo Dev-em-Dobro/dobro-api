@@ -6,9 +6,9 @@ Gateway HTTP de conteúdos e alunos da plataforma **Curseduca**. Mantém uma có
 
 ## Stack
 
-- Node.js 20+ / TypeScript 5
-- NestJS 10
-- Prisma 5 (Postgres / Neon)
+- Node.js 22.12+ / TypeScript 5
+- NestJS 11
+- Prisma 7 (Postgres / Neon)
 - Axios + Zod
 - pnpm 11+
 
@@ -32,7 +32,8 @@ pnpm seed:members:dry-run
 
 # 5. Popular o banco
 pnpm seed          # cursos / módulos / aulas
-pnpm seed:members  # alunos ativos
+pnpm seed:products # produtos e turmas que os liberam
+pnpm seed:members  # alunos e acessos
 pnpm seed:subtitles  # legendas das aulas de vídeo (Curseduca + Panda)
 ```
 
@@ -61,7 +62,7 @@ dobro-api/
 │   ├── auth/                  # ApiKeyGuard + @Public()
 │   ├── config/                # env + Zod
 │   ├── prisma/                # PrismaService
-│   ├── common/                # filtros, DTOs compartilhados (paginação)
+│   ├── common/                # filtros, paginação e regra de acesso a produtos
 │   ├── integrations/
 │   │   ├── curseduca/         # Contents, Members e Cplayer API
 │   │   └── panda/             # API Panda Video (legendas)
@@ -83,13 +84,17 @@ dobro-api/
 | `pnpm start:dev` | Sobe o servidor HTTP em watch mode |
 | `pnpm seed` | Importa cursos/módulos/aulas da Curseduca |
 | `pnpm seed:dry-run` | Mesma coisa, sem gravar no banco |
-| `pnpm seed:members` | Importa alunos ativos (apenas `situation=ACTIVE`) |
+| `pnpm seed:products` | Cria os produtos do catálogo e liga cursos e turmas |
+| `pnpm seed:members` | Importa alunos e acessos |
+| `pnpm audit:access` | Compara os acessos com a Curseduca (gera CSV em `reports/`) |
+| `pnpm import:history <pasta>` | Lê as compras antigas da Hubla e da TMB. Só grava com `--apply` |
 | `pnpm seed:members:dry-run` | Roda o seed de alunos sem gravar — útil para validar credenciais |
 | `pnpm seed:subtitles` | Importa legendas das aulas de vídeo (Curseduca + Panda) |
 | `pnpm seed:subtitles:dry-run` | Simula o sync de legendas sem gravar no banco |
 | `pnpm prisma:migrate` | Cria/aplica migration em dev |
 | `pnpm prisma:studio` | Abre UI do Prisma para inspecionar o banco |
-| `pnpm lint` | Lint do código |
+| `pnpm test` | Testes (não precisam de banco) |
+| `pnpm lint` | Lint do código (`pnpm lint:fix` corrige) |
 | `pnpm format` | Prettier |
 
 ## Contribuindo

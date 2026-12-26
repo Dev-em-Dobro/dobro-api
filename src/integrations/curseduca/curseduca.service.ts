@@ -6,13 +6,19 @@ import { EnvService } from '../../config/env.service';
 import type {
   CurseducaContent,
   CurseducaGroup,
+  CurseducaGroupDetails,
   CurseducaGroupMember,
   CurseducaLesson,
   CurseducaMember,
   CurseducaPaginated,
   CurseducaPlayerCaption,
   CurseducaPlayerVideo,
+  CurseducaShowcase,
 } from './curseduca.types';
+
+// A Members API aceita até 1000 por página. O padrão geral (100) existe por
+// causa do endpoint de aulas; aqui ele só multiplicaria as requisições.
+const MEMBERS_PAGE_SIZE = 500;
 
 @Injectable()
 export class CurseducaService {
@@ -72,26 +78,39 @@ export class CurseducaService {
     return this.paginate<CurseducaLesson>(this.http, '/api/reports/lessons');
   }
 
+  async getShowcase(): Promise<CurseducaShowcase> {
+    const { data } = await this.http.get<CurseducaShowcase>('/showcases');
+    return data;
+  }
+
   async listAllMembers(): Promise<CurseducaMember[]> {
-    return this.paginate<CurseducaMember>(this.membersHttp, '/members');
+    return this.paginate<CurseducaMember>(this.membersHttp, '/members', {
+      limit: MEMBERS_PAGE_SIZE,
+      strict: true,
+    });
   }
 
   async listAllGroups(): Promise<CurseducaGroup[]> {
-    return this.paginate<CurseducaGroup>(this.membersHttp, '/groups');
+    return this.paginate<CurseducaGroup>(this.membersHttp, '/groups', { strict: true });
   }
 
+  async getGroup(uuid: string): Promise<CurseducaGroupDetails> {
+    const { data } = await this.membersHttp.get<CurseducaGroupDetails>(`/groups/${uuid}`);
+    return data;
+  }
+
+  // Inclui quem já foi removido da turma, para registrarmos a perda de acesso.
   async listMembersOfGroup(groupId: number): Promise<CurseducaGroupMember[]> {
-    return this.paginate<CurseducaGroupMember>(
-      this.membersHttp,
-      `/groups/${groupId}/members`,
-    );
+    return this.paginate<CurseducaGroupMember>(this.membersHttp, `/groups/${groupId}/members`, {
+      limit: MEMBERS_PAGE_SIZE,
+      strict: true,
+      params: { includeInactive: true },
+    });
   }
 
   async getPlayerVideo(videoUuid: string): Promise<CurseducaPlayerVideo> {
     try {
-      const { data } = await this.playerHttp.get<CurseducaPlayerVideo>(
-        `/videos/${videoUuid}`,
-      );
+      const { data } = await this.playerHttp.get<CurseducaPlayerVideo>(`/videos/${videoUuid}`);
       return data;
     } catch (error) {
       if (isAxiosError(error)) {
@@ -136,15 +155,20 @@ export class CurseducaService {
     } catch (error) {
       if (isAxiosError(error)) {
         const status = error.response?.status;
-        this.logger.error(
-          `Falha ao baixar legenda ${fileUrl} (status=${status ?? 'n/a'})`,
-        );
+        this.logger.error(`Falha ao baixar legenda ${fileUrl} (status=${status ?? 'n/a'})`);
       }
       throw error;
     }
   }
 
-  private async paginate<T>(client: AxiosInstance, path: string): Promise<T[]> {
+  // strict: falha se vierem menos itens do que o total informado, em vez de só
+  // avisar. Use quando uma lista incompleta levaria a uma decisão errada.
+  private async paginate<T>(
+    client: AxiosInstance,
+    path: string,
+    options: { limit?: number; strict?: boolean; params?: Record<string, unknown> } = {},
+  ): Promise<T[]> {
+    const limit = options.limit ?? this.pageSize;
     const acc: T[] = [];
     let offset = 0;
     let hasMore = true;
@@ -153,23 +177,24 @@ export class CurseducaService {
 
     while (hasMore) {
       pageIndex += 1;
-      this.logger.log(
-        `Buscando ${path} (page ${pageIndex}, offset=${offset}, limit=${this.pageSize})`,
-      );
-      const page = await this.fetchPage<T>(client, path, offset, this.pageSize);
+      this.logger.log(`Buscando ${path} (page ${pageIndex}, offset=${offset}, limit=${limit})`);
+      const page = await this.fetchPage<T>(client, path, { ...options.params, limit, offset });
       acc.push(...page.data);
 
       // A Curseduca usa `hasMore` em alguns endpoints e `hasmore` em outros.
       const apiHasMore = page.metadata?.hasMore ?? page.metadata?.hasmore;
       totalCount = page.metadata?.totalCount ?? totalCount;
       hasMore = Boolean(apiHasMore) && page.data.length > 0;
-      offset += page.data.length || this.pageSize;
+      offset += page.data.length || limit;
     }
 
     const totalSuffix = totalCount === undefined ? '' : ` (totalCount=${totalCount})`;
     this.logger.log(`Total recebido de ${path}: ${acc.length} item(ns)${totalSuffix}`);
 
     if (totalCount !== undefined && acc.length < totalCount) {
+      if (options.strict) {
+        throw new Error(`Lista incompleta em ${path}: ${acc.length} de ${totalCount}`);
+      }
       this.logger.warn(
         `Pagina\u00e7\u00e3o de ${path} terminou em ${acc.length}/${totalCount} — verifique se hasMore foi retornado corretamente.`,
       );
@@ -181,13 +206,10 @@ export class CurseducaService {
   private async fetchPage<T>(
     client: AxiosInstance,
     path: string,
-    offset: number,
-    limit: number,
+    params: Record<string, unknown>,
   ): Promise<CurseducaPaginated<T>> {
     try {
-      const { data } = await client.get<CurseducaPaginated<T>>(path, {
-        params: { limit, offset },
-      });
+      const { data } = await client.get<CurseducaPaginated<T>>(path, { params });
       return data;
     } catch (error) {
       if (isAxiosError(error)) {

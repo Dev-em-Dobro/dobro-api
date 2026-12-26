@@ -4,8 +4,8 @@
 
 | Comando | O que faz |
 | ------- | --------- |
-| `pnpm prisma:generate` | Gera o cliente `@prisma/client` a partir do `schema.prisma` |
-| `pnpm prisma:migrate` | Cria/aplica uma migration em dev e regenera o cliente |
+| `pnpm prisma:generate` | Gera o cliente em `src/generated/prisma` a partir do `schema.prisma` |
+| `pnpm prisma:migrate` | Cria/aplica uma migration em dev (rode `pnpm prisma:generate` depois) |
 | `pnpm prisma:migrate:deploy` | Aplica migrations já existentes (produção, CI) |
 | `pnpm prisma:studio` | Abre o Prisma Studio (UI web do banco) |
 
@@ -16,7 +16,7 @@ flowchart LR
     A[Editar prisma/schema.prisma] --> B[pnpm prisma:migrate --name descricao]
     B --> C[Prisma cria SQL em prisma/migrations]
     C --> D[Aplica no banco local]
-    D --> E[Gera novo @prisma/client]
+    D --> E[pnpm prisma:generate]
     E --> F[Commit: schema + migrations + código]
 ```
 
@@ -95,7 +95,7 @@ Abre o Prisma Studio em `http://localhost:5555`. Útil para conferir o resultado
 
 ## Geração do cliente — porque o postinstall
 
-`@prisma/client` é "vazio" até `prisma generate` rodar. O `postinstall` do pacote chama isso automaticamente, mas:
+O cliente em `src/generated/prisma` não vai para o Git e só existe depois que `prisma generate` roda. O `postinstall` do pacote chama isso automaticamente, mas:
 
 - O pnpm 10+ bloqueia esses scripts por default — precisa de `pnpm-workspace.yaml > onlyBuiltDependencies`. Detalhes em [ADR-0007](../decisions/0007-pnpm-package-manager.md).
 - Em CI, garanta uma etapa explícita `pnpm prisma:generate` antes do build.

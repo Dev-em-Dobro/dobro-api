@@ -83,6 +83,8 @@ private buildModuleSyntheticId(courseId: number, title: string): number {
 
 - Se a Curseduca renomear um módulo, o ID sintético muda → o seed cria um módulo novo e deixa o antigo órfão. Para detectar isso, precisamos comparar `title` antes do upsert. **Esse comportamento é aceitável para Fase 0** — mitigação fica para Fase 3 (sync).
 
+- A Curseduca aceita dois módulos com o mesmo título no mesmo curso (ex.: "Flexbox", no DevQuest Starter). O primeiro usa só o título; os seguintes levam um número: `Flexbox (2)`. Sem isso, os dois viravam um só, com as aulas embaralhadas.
+
 ## Referências
 
 - [`SeedService.buildModuleSyntheticId()`](../../src/seed/seed.service.ts)

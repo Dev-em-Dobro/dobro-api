@@ -25,7 +25,11 @@ pnpm-debug.log*
 *.swp
 .DS_Store
 
+# Relatórios com dados de alunos (LGPD)
+reports/
+
 # Prisma
+src/generated/
 prisma/*.db
 prisma/*.db-journal
 

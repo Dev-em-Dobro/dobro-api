@@ -1,11 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { VideoProvider } from '@prisma/client';
+import { VideoProvider } from '../generated/prisma/client';
 import { isAxiosError } from 'axios';
 
-import {
-  inferSubtitleFormat,
-  normalizeSubtitleLanguage,
-} from '../common/subtitles/subtitle.util';
+import { inferSubtitleFormat, normalizeSubtitleLanguage } from '../common/subtitles/subtitle.util';
 import { detectVideoFromLesson } from '../common/video/video-provider.util';
 import { EnvService } from '../config/env.service';
 import { CurseducaService } from '../integrations/curseduca/curseduca.service';
@@ -34,9 +31,7 @@ export class SeedSubtitlesService {
 
   async run(): Promise<SubtitleSyncStats> {
     if (!this.env.pandaVideoApiKey) {
-      this.logger.warn(
-        'PANDA_VIDEO_API_KEY não configurada — aulas Panda Video serão ignoradas',
-      );
+      this.logger.warn('PANDA_VIDEO_API_KEY não configurada — aulas Panda Video serão ignoradas');
     }
 
     return this.syncAll({ dryRun: this.env.dryRun });
@@ -219,7 +214,9 @@ export class SeedSubtitlesService {
     dryRun: boolean,
   ): Promise<{ saved: number; reason?: 'no_video' | 'unsupported' | 'no_subtitles' }> {
     if (!this.env.pandaVideoApiKey) {
-      this.logger.warn(`Aula id=${lessonId}: Panda Video ${videoExternalId} — PANDA_VIDEO_API_KEY ausente`);
+      this.logger.warn(
+        `Aula id=${lessonId}: Panda Video ${videoExternalId} — PANDA_VIDEO_API_KEY ausente`,
+      );
       return { saved: 0, reason: 'unsupported' };
     }
 

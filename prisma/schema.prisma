@@ -2,13 +2,13 @@
 // Modelagem: Course (Content) -> Module (Section) -> Lesson
 
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DOBRO_API_DATABASE_URL")
 }
 
 enum VideoProvider {
@@ -18,24 +18,25 @@ enum VideoProvider {
 }
 
 model Course {
-  id                  Int       @id @default(autoincrement())
-  curseducaId         Int       @unique @map("curseduca_id")
-  uuid                String?   @unique
-  title               String
-  slug                String?   @unique
-  description         String?
-  imageUrl            String?   @map("image_url")
-  categoryName        String?   @map("category_name")
-  categorySlug        String?   @map("category_slug")
-  typeName            String?   @map("type_name")
-  workload            String?
-  permission          Int?
-  situation           Int?
-  createdAtCurseduca  DateTime? @map("created_at_curseduca")
-  createdAt           DateTime  @default(now()) @map("created_at")
-  updatedAt           DateTime  @updatedAt @map("updated_at")
+  id                 Int       @id @default(autoincrement())
+  curseducaId        Int       @unique @map("curseduca_id")
+  uuid               String?   @unique
+  title              String
+  slug               String?   @unique
+  description        String?
+  imageUrl           String?   @map("image_url")
+  categoryName       String?   @map("category_name")
+  categorySlug       String?   @map("category_slug")
+  typeName           String?   @map("type_name")
+  workload           String?
+  permission         Int?
+  situation          Int?
+  createdAtCurseduca DateTime? @map("created_at_curseduca")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  modules Module[]
+  modules  Module[]
+  products ProductCourse[]
 
   @@map("courses")
 }
@@ -57,20 +58,20 @@ model Module {
 }
 
 model Lesson {
-  id                 Int       @id @default(autoincrement())
-  curseducaId        Int       @unique @map("curseduca_id")
+  id                 Int            @id @default(autoincrement())
+  curseducaId        Int            @unique @map("curseduca_id")
   title              String
   link               String?
-  order              Int       @default(0)
-  typeId             Int?      @map("type_id")
-  typeIdentifier     String?   @map("type_identifier")
-  filePath           String?   @map("file_path")
-  isQuizEnabled      Boolean   @default(false) @map("is_quiz_enabled")
-  quizBlockDate      DateTime? @map("quiz_block_date")
-  moduleId           Int       @map("module_id")
-  createdAtCurseduca DateTime? @map("created_at_curseduca")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @updatedAt @map("updated_at")
+  order              Int            @default(0)
+  typeId             Int?           @map("type_id")
+  typeIdentifier     String?        @map("type_identifier")
+  filePath           String?        @map("file_path")
+  isQuizEnabled      Boolean        @default(false) @map("is_quiz_enabled")
+  quizBlockDate      DateTime?      @map("quiz_block_date")
+  moduleId           Int            @map("module_id")
+  createdAtCurseduca DateTime?      @map("created_at_curseduca")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
   videoProvider      VideoProvider? @map("video_provider")
   videoExternalId    String?        @map("video_external_id")
 
@@ -125,24 +126,170 @@ model LessonTag {
   @@map("lesson_tags")
 }
 
-// Aluno (membro) replicado da Curseduca.
+// Situação do aluno como um todo. INACTIVE bloqueia tudo, mesmo que ele
+// tenha acessos válidos.
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+// De onde veio o acesso (ou o código externo) de um produto.
+enum AccessSource {
+  CURSEDUCA
+  HUBLA
+  TMB
+  TICTO
+  HOTMART
+  PRINCIPIA
+  MANUAL
+}
+
+// ACTIVE    — liberado (ainda depende de startsAt/expiresAt)
+// SUSPENDED — bloqueio reversível, ex.: inadimplência
+// REVOKED   — encerrado, ex.: reembolso ou cancelamento
+enum AccessStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+// Aluno (membro).
 //
-// LGPD: armazenamos apenas o estritamente necessário para identificação
-// e auditoria. Não persistimos documento, telefone, endereço, foto,
-// bio, slug público, último acesso etc. — esses dados continuam vivendo
-// somente na Curseduca e são puxados sob demanda quando necessário.
-//
-// Apenas membros com situation = ACTIVE na Curseduca são replicados.
+// LGPD: armazenamos apenas o estritamente necessário para identificação,
+// controle de acesso e auditoria. Não persistimos documento, telefone,
+// endereço, foto, bio, slug público, último acesso etc.
 model Member {
-  id                 Int       @id @default(autoincrement())
-  curseducaId        Int?      @unique @map("curseduca_id")
-  uuid               String?   @unique
-  email              String    @unique
+  id                 Int          @id @default(autoincrement())
+  curseducaId        Int?         @unique @map("curseduca_id")
+  uuid               String?      @unique
+  email              String       @unique
   name               String
-  createdAtCurseduca DateTime? @map("created_at_curseduca")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @updatedAt @map("updated_at")
+  status             MemberStatus @default(ACTIVE)
+  createdAtCurseduca DateTime?    @map("created_at_curseduca")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+
+  accessGrants AccessGrant[]
 
   @@index([email])
   @@map("members")
+}
+
+// O que o aluno compra e vê em "Treinamentos" (ex.: Builders Club, DevQuest).
+// Diferente de Course, que é o conteúdo: um produto libera um ou mais cursos.
+model Product {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  name        String
+  // Página para onde vai quem não tem acesso (card com cadeado).
+  salesUrl    String?  @map("sales_url")
+  // Preenchido quando o produto tem plataforma própria: quem tem acesso vai para lá.
+  platformUrl String?  @map("platform_url")
+  // true = aparece em "Treinamentos" para todos (com cadeado para quem não tem).
+  // false = só aparece para quem tem acesso.
+  isListed    Boolean  @default(true) @map("is_listed")
+  order       Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  courses      ProductCourse[]
+  externalRefs ProductExternalRef[]
+  accessGrants AccessGrant[]
+
+  @@map("products")
+}
+
+model ProductCourse {
+  productId Int @map("product_id")
+  courseId  Int @map("course_id")
+  // Posição do curso dentro do produto: a mesma da vitrine da Curseduca.
+  order     Int     @default(0)
+  // Seção da vitrine onde o curso aparece (ex.: "Projetos"). Nulo: fora da vitrine.
+  section   String?
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([productId, courseId])
+  @@index([courseId])
+  @@map("product_courses")
+}
+
+// Traduz o código de cada plataforma para o nosso produto: grupo da
+// Curseduca, oferta/produto da Hubla, code da TMB etc. Um mesmo código pode
+// liberar mais de um produto (combo).
+model ProductExternalRef {
+  id         Int          @id @default(autoincrement())
+  source     AccessSource
+  externalId String       @map("external_id")
+  productId  Int          @map("product_id")
+  // Nível dentro do produto, quando existir (ex.: "pro" / "elite" no Builders).
+  plan       String?
+  // Nome na plataforma de origem, só para facilitar a conferência.
+  label      String?
+  // Prazo em dias, para plataformas que não informam o fim do acesso (TMB).
+  accessDays Int?         @map("access_days")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([source, externalId, productId])
+  @@index([productId])
+  @@map("product_external_refs")
+}
+
+// Um acesso concedido: uma linha por compra/grupo, nunca uma por produto.
+// Assim o reembolso de uma compra não derruba o acesso vindo de outra.
+model AccessGrant {
+  id                 Int          @id @default(autoincrement())
+  memberId           Int          @map("member_id")
+  productId          Int          @map("product_id")
+  source             AccessSource
+  // Identifica a compra na origem: assinatura, pedido, grupo etc.
+  externalId         String       @map("external_id")
+  plan               String?
+  status             AccessStatus @default(ACTIVE)
+  // Motivo do status atual (ex.: "invoice.refunded"), para suporte/auditoria.
+  statusReason       String?      @map("status_reason")
+  statusChangedAt    DateTime     @default(now()) @map("status_changed_at")
+  startsAt           DateTime     @default(now()) @map("starts_at")
+  // null = sem expiração (vitalício ou assinatura controlada por status).
+  expiresAt          DateTime?    @map("expires_at")
+  // Contador da plataforma, para descartar avisos que chegam fora de ordem.
+  sourceVersion      Int?         @map("source_version")
+  // O mesmo para os avisos de parcelamento da Hubla, que têm contador próprio.
+  installmentVersion Int?         @map("installment_version")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+
+  member  Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  // Restrict: apagar um produto não pode apagar o histórico de acessos.
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([memberId, productId, source, externalId])
+  @@index([productId])
+  @@index([source, externalId])
+  @@map("access_grants")
+}
+
+enum WebhookOutcome {
+  APPLIED
+  IGNORED
+  FAILED
+}
+
+/// Registro de cada aviso recebido. Sem dados pessoais: só o id da compra.
+model WebhookEvent {
+  id         Int            @id @default(autoincrement())
+  source     AccessSource
+  type       String?
+  externalId String?        @map("external_id")
+  outcome    WebhookOutcome
+  detail     String?
+  receivedAt DateTime       @default(now()) @map("received_at")
+
+  @@index([source, externalId])
+  @@index([outcome, receivedAt])
+  @@map("webhook_events")
 }

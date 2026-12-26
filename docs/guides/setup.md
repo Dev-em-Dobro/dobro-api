@@ -2,7 +2,7 @@
 
 ## Pré-requisitos
 
-- **Node.js 20+** (testado em Node 24)
+- **Node.js 22.12+**
 - **pnpm 11+** (`npm i -g pnpm` ou via Corepack)
 - Acesso ao **Postgres** alvo (recomendado: Neon, já configurado)
 - **API key da Curseduca** com permissão para os endpoints `/api/reports/*`
@@ -45,6 +45,7 @@ Opcionais (com defaults):
 | `CURSEDUCA_MEMBERS_BASE_URL` | `https://prof.curseduca.pro` (Members API — usada pelo `seed:members`) |
 | `CURSEDUCA_PAGE_SIZE` | `100` |
 | `DRY_RUN` | `false` |
+| `HUBLA_WEBHOOK_TOKEN` / `TMB_WEBHOOK_TOKEN` | opcionais; sem elas, os webhooks respondem 503 ([guia](./webhooks.md)) |
 
 A validação é feita por Zod ([ADR-0005](../decisions/0005-env-validation-zod.md)) — se algo estiver faltando ou inválido, qualquer comando do projeto **aborta imediatamente** com mensagem clara.
 
@@ -92,12 +93,13 @@ Se aparecer erro 401/403, verifique a `CURSEDUCA_API_KEY`. Se aparecer timeout, 
 
 ```bash
 pnpm seed           # cursos / módulos / aulas
-pnpm seed:members   # alunos ativos (~10 min p/ 8k alunos)
+pnpm seed:products  # produtos e turmas que os liberam
+pnpm seed:members   # alunos e acessos
 ```
 
-Em produção, planeje quando rodar (não rode em tráfego alto — usa transações por curso e upserts sequenciais no seed de alunos).
+Em produção, planeje quando rodar (não rode em tráfego alto — usa transações por curso).
 
-> O `seed:members` consome a **Members API** em `prof.curseduca.pro` (subdomínio diferente, mesma autenticação). Detalhes em [ADR-0013](../decisions/0013-members-module.md).
+> O `seed:members` consome a **Members API** em `prof.curseduca.pro` (subdomínio diferente, mesma autenticação). Detalhes em [ADR-0016](../decisions/0016-curseduca-access-import.md).
 
 ## Adicionando o pnpm ao PATH (macOS/zsh)
 

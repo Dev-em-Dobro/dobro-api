@@ -28,7 +28,7 @@ async function bootstrap(): Promise<void> {
     .setTitle('dobro-api')
     .setDescription(
       'Gateway de conteúdos da plataforma Curseduca. ' +
-        'Todos os endpoints (exceto `/health` e `/docs`) exigem o header `x-api-key`.',
+        'Todos os endpoints (exceto `/health`, `/docs` e `/webhooks`) exigem o header `x-api-key`.',
     )
     .setVersion('1.0')
     .addApiKey({ type: 'apiKey', name: API_KEY_HEADER, in: 'header' }, 'api-key')

@@ -47,6 +47,14 @@ export class EnvService {
     return this.get('CURSEDUCA_PLAYER_BASE_URL');
   }
 
+  get hublaWebhookToken(): string | undefined {
+    return this.get('HUBLA_WEBHOOK_TOKEN');
+  }
+
+  get tmbWebhookToken(): string | undefined {
+    return this.get('TMB_WEBHOOK_TOKEN');
+  }
+
   get dryRun(): boolean {
     return this.get('DRY_RUN') ?? false;
   }

@@ -2,11 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { EnvService } from '../config/env.service';
 import { CurseducaService } from '../integrations/curseduca/curseduca.service';
-import type {
-  CurseducaContent,
-  CurseducaLesson,
-} from '../integrations/curseduca/curseduca.types';
+import type { CurseducaContent, CurseducaLesson } from '../integrations/curseduca/curseduca.types';
 import { PrismaService } from '../prisma/prisma.service';
+
+import { CourseModule, groupModules } from './course-order.rules';
 
 interface SeedStats {
   courses: number;
@@ -58,10 +57,7 @@ export class SeedService {
       const cursedudaContent = contentBySlug.get(courseSlug);
 
       if (!cursedudaContent) {
-        const lessonsCount = Array.from(modules.values()).reduce(
-          (sum, list) => sum + list.length,
-          0,
-        );
+        const lessonsCount = modules.reduce((sum, m) => sum + m.lessons.length, 0);
         stats.orphanLessons += lessonsCount;
         this.logger.warn(
           `Curso slug="${courseSlug}" não encontrado em /api/reports/contents — ${lessonsCount} aula(s) ignorada(s)`,
@@ -71,7 +67,7 @@ export class SeedService {
 
       if (dryRun) {
         stats.courses += 1;
-        for (const [, lessonsOfModule] of modules.entries()) {
+        for (const { lessons: lessonsOfModule } of modules) {
           stats.modules += 1;
           stats.lessons += lessonsOfModule.length;
           for (const lesson of lessonsOfModule) {
@@ -90,10 +86,8 @@ export class SeedService {
     return stats;
   }
 
-  private groupLessonsByCourseAndModule(
-    lessons: CurseducaLesson[],
-  ): Map<string, Map<string, CurseducaLesson[]>> {
-    const result = new Map<string, Map<string, CurseducaLesson[]>>();
+  private groupLessonsByCourseAndModule(lessons: CurseducaLesson[]): Map<string, CourseModule[]> {
+    const byCourse = new Map<string, CurseducaLesson[]>();
 
     for (const lesson of lessons) {
       const courseSlug = lesson.section?.content?.slug;
@@ -105,19 +99,15 @@ export class SeedService {
         continue;
       }
 
-      const moduleMap = result.get(courseSlug) ?? new Map<string, CurseducaLesson[]>();
-      const lessonsList = moduleMap.get(moduleTitle) ?? [];
-      lessonsList.push(lesson);
-      moduleMap.set(moduleTitle, lessonsList);
-      result.set(courseSlug, moduleMap);
+      byCourse.set(courseSlug, [...(byCourse.get(courseSlug) ?? []), lesson]);
     }
 
-    return result;
+    return new Map([...byCourse].map(([slug, list]) => [slug, groupModules(list)]));
   }
 
   private async persistCourse(
     content: CurseducaContent,
-    modules: Map<string, CurseducaLesson[]>,
+    modules: CourseModule[],
     stats: SeedStats,
   ): Promise<void> {
     // O timeout padrão de transação interativa do Prisma é 5s. Em cursos
@@ -157,13 +147,11 @@ export class SeedService {
       });
       stats.courses += 1;
 
-      const moduleEntries = Array.from(modules.entries());
-      for (const [moduleTitle, lessonsOfModule] of moduleEntries) {
-        const referenceLesson = lessonsOfModule[0];
-        const moduleOrder = referenceLesson?.section?.order ?? 0;
+      for (const module of modules) {
+        const { title: moduleTitle, order: moduleOrder, lessons: lessonsOfModule } = module;
         // A API não expõe um ID estável para a section. Usamos um derivado determinístico:
         // (courseId * 1_000_000) + hash do título — substituído por uma chave previsível com base no menor lesson id do módulo.
-        const syntheticModuleId = this.buildModuleSyntheticId(course.id, moduleTitle);
+        const syntheticModuleId = this.buildModuleSyntheticId(course.id, module.key);
 
         const moduleRecord = await tx.module.upsert({
           where: { curseducaId: syntheticModuleId },
