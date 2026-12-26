@@ -36,6 +36,7 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [ADR-0016 — Importação de acessos da Curseduca](./decisions/0016-curseduca-access-import.md)
 - [ADR-0017 — Webhooks de compra](./decisions/0017-purchase-webhooks.md)
 - [ADR-0018 — Histórico de compras](./decisions/0018-purchase-history.md)
+- [ADR-0019 — Vídeos copiados para o Panda](./decisions/0019-panda-videos.md)
 - [Guia dos webhooks](./guides/webhooks.md)
 
 ### Guias práticos
