@@ -9,7 +9,7 @@ import type {
 import { PrismaService } from '../../prisma/prisma.service';
 import { HUBLA_OFFERS_WITHOUT_ACCESS } from '../../seed/products.catalog';
 
-import { addDays, PurchaseEvent } from './purchase-event';
+import { addDays, InstallmentEvent, PurchaseEvent } from './purchase-event';
 
 export interface PurchaseResult {
   applied: boolean;
@@ -29,12 +29,7 @@ export class PurchaseAccessService {
     const refs = await this.findRefs(event);
 
     return this.prisma.$transaction(async (tx) => {
-      // A plataforma manda vários avisos da mesma compra ao mesmo tempo.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${event.source}:${event.externalId}`}))`;
-
-      const current = await tx.accessGrant.findMany({
-        where: { source: event.source, externalId: event.externalId },
-      });
+      const current = await this.lockPurchase(tx, event);
       if (refs.length === 0 && current.length === 0) {
         const ids = [...event.offerIds, ...event.productIds].join(', ');
         this.logger.warn(`${event.source}: oferta sem acesso cadastrado (${ids})`);
@@ -52,32 +47,83 @@ export class PurchaseAccessService {
         await tx.member.update({ where: { id: member.id }, data: { status: 'ACTIVE' } });
       }
 
-      const detail = event.refunded
-        ? await this.endCurseducaAccess(tx, event, member.id, refs, current)
-        : '';
+      const wasSuspended = current.some((grant) => grant.status === 'SUSPENDED');
+      const purchase: CurseducaPurchase = {
+        key: `${event.source} ${event.externalId}`,
+        memberId: member.id,
+        productIds: refs.map((ref) => ref.productId),
+        purchasedAt: current[0]?.startsAt ?? event.purchasedAt,
+      };
+      let detail = '';
+      if (event.refunded) {
+        detail = await this.closeCurseducaAccess(tx, purchase, 'REVOKED', event.reason);
+      } else if (event.status === 'SUSPENDED' && !wasSuspended) {
+        detail = await this.closeCurseducaAccess(tx, purchase, 'SUSPENDED');
+      } else if (event.status === 'ACTIVE' && wasSuspended && event.source !== 'HUBLA') {
+        await this.restoreCurseducaAccess(tx, purchase);
+      }
       return { applied: true, detail: `${event.reason}${detail}` };
     });
   }
 
-  /** A oferta comprada decide. Sem ela no cadastro, vale o produto inteiro. */
+  /** Parcela em atraso suspende a compra; em dia, devolve. Nunca reabre uma encerrada. */
+  async applyInstallment(event: InstallmentEvent): Promise<PurchaseResult> {
+    const { overdue, reason, version } = event;
+
+    return this.prisma.$transaction(async (tx) => {
+      const current = await this.lockPurchase(tx, event);
+      if (current.length === 0) return { applied: false, detail: 'compra sem acesso registrado' };
+      const open = current.filter((grant) => grant.status !== 'REVOKED');
+      if (open.length === 0) return { applied: false, detail: 'compra já encerrada' };
+      if (
+        version !== undefined &&
+        open.some((g) => g.installmentVersion !== null && version < g.installmentVersion)
+      ) {
+        return { applied: false, detail: 'aviso antigo ou repetido' };
+      }
+
+      const status = overdue ? 'SUSPENDED' : 'ACTIVE';
+      const changed = open.filter((grant) => grant.status !== status);
+      await tx.accessGrant.updateMany({
+        where: { id: { in: open.map((grant) => grant.id) } },
+        data: { installmentVersion: version },
+      });
+      if (changed.length === 0) return { applied: true, detail: reason };
+
+      await tx.accessGrant.updateMany({
+        where: { id: { in: changed.map((grant) => grant.id) } },
+        data: { status, statusReason: reason, statusChangedAt: new Date() },
+      });
+      const purchase: CurseducaPurchase = {
+        key: `${event.source} ${event.externalId}`,
+        memberId: changed[0].memberId,
+        productIds: changed.map((grant) => grant.productId),
+        purchasedAt: changed[0].startsAt,
+      };
+      if (!overdue) {
+        await this.restoreCurseducaAccess(tx, purchase);
+        return { applied: true, detail: reason };
+      }
+      const detail = await this.closeCurseducaAccess(tx, purchase, 'SUSPENDED');
+      return { applied: true, detail: `${reason}${detail}` };
+    });
+  }
+
+  /** A plataforma manda vários avisos da mesma compra ao mesmo tempo. */
+  private async lockPurchase(
+    tx: Tx,
+    { source, externalId }: Pick<PurchaseEvent, 'source' | 'externalId'>,
+  ): Promise<AccessGrant[]> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${source}:${externalId}`}))`;
+    return tx.accessGrant.findMany({ where: { source, externalId } });
+  }
+
   private async findRefs(event: PurchaseEvent): Promise<ProductExternalRef[]> {
     const { source, offerIds, productIds } = event;
-    // Sem isto, a oferta herdaria o acesso do produto a que pertence.
-    if (
-      source === 'HUBLA' &&
-      offerIds.length > 0 &&
-      offerIds.every((id) => HUBLA_OFFERS_WITHOUT_ACCESS.includes(id))
-    ) {
-      return [];
-    }
     const refs = await this.prisma.productExternalRef.findMany({
       where: { source, externalId: { in: [...offerIds, ...productIds] } },
     });
-    const byOffer = refs.filter((ref) => offerIds.includes(ref.externalId));
-    // Cadastro com nível (pro, elite) vale só para aquela oferta: uma oferta nova
-    // não pode herdar o nível da oferta principal do produto.
-    const found = byOffer.length > 0 ? byOffer : refs.filter((ref) => ref.plan === null);
-    return [...new Map(found.map((ref) => [ref.productId, ref])).values()];
+    return pickRefs(refs, event);
   }
 
   private async findOrCreateMember(
@@ -108,12 +154,13 @@ export class PurchaseAccessService {
 
     for (const grant of current) {
       const ref = refs.find((r) => r.productId === grant.productId);
+      // Na Hubla, quem suspende é o parcelamento, e só ele devolve o acesso.
+      const overdue = source === 'HUBLA' && status === 'ACTIVE' && grant.status === 'SUSPENDED';
       await tx.accessGrant.update({
         where: { id: grant.id },
         data: {
-          status,
-          statusReason,
-          ...(grant.status === status ? {} : { statusChangedAt: new Date() }),
+          ...(!overdue && { status, statusReason }),
+          ...(!overdue && grant.status !== status && { statusChangedAt: new Date() }),
           sourceVersion: version ?? grant.sourceVersion,
           ...(status === 'ACTIVE' && {
             plan: ref ? ref.plan : grant.plan,
@@ -151,49 +198,106 @@ export class PurchaseAccessService {
 
   /**
    * A mesma compra também deu acesso na Curseduca, e ele foi importado como turma.
-   * Sem encerrá-lo, o aluno reembolsado continuaria entrando.
+   * Sem fechá-lo, o aluno reembolsado ou em atraso continuaria entrando.
    *
    * Não há código em comum entre as duas: ligamos pela data de entrada na turma.
    * Se nenhuma bater, não arriscamos tirar outro acesso do aluno e deixamos registrado.
    */
-  private async endCurseducaAccess(
+  private async closeCurseducaAccess(
     tx: Tx,
-    event: PurchaseEvent,
-    memberId: number,
-    refs: ProductExternalRef[],
-    current: AccessGrant[],
+    purchase: CurseducaPurchase,
+    status: 'SUSPENDED' | 'REVOKED',
+    reason = suspensionReason(purchase),
   ): Promise<string> {
+    const { memberId, productIds, purchasedAt } = purchase;
     const grants = await tx.accessGrant.findMany({
       where: {
         memberId,
         source: 'CURSEDUCA',
-        status: 'ACTIVE',
-        productId: { in: refs.map((ref) => ref.productId) },
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        productId: { in: productIds },
+        AND: [
+          { OR: [{ status: 'ACTIVE' }, { statusReason: suspensionReason(purchase) }] },
+          { OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+        ],
       },
     });
     if (grants.length === 0) return '';
 
-    const purchasedAt = current[0]?.startsAt ?? event.purchasedAt;
-    const from = purchasedAt && addDays(purchasedAt, -1);
-    const to = purchasedAt && addDays(purchasedAt, 3);
     const groups = grants
-      .filter((g) => from && to && g.startsAt >= from && g.startsAt <= to)
+      .filter((g) => purchasedAt && isSamePurchase(g.startsAt, purchasedAt))
       .map((g) => g.externalId);
     if (groups.length === 0) {
       this.logger.warn(
-        `${event.source} ${event.externalId}: reembolso, mas o aluno id=${memberId} ainda tem acesso pela Curseduca`,
+        `${purchase.key}: ${status}, mas o aluno id=${memberId} ainda tem acesso pela Curseduca`,
       );
       return '; CONFERIR: ainda tem acesso pela Curseduca';
     }
 
-    // A turma pode liberar mais de um produto: encerra todos.
+    // A turma pode liberar mais de um produto: fecha todos. O que já estava encerrado
+    // por outro motivo fica como está.
     await tx.accessGrant.updateMany({
-      where: { memberId, source: 'CURSEDUCA', externalId: { in: groups } },
-      data: { status: 'REVOKED', statusReason: event.reason, statusChangedAt: new Date() },
+      where: {
+        memberId,
+        source: 'CURSEDUCA',
+        externalId: { in: groups },
+        status: { not: 'REVOKED' },
+      },
+      data: { status, statusReason: reason, statusChangedAt: new Date() },
     });
-    return `; turma(s) da Curseduca encerrada(s): ${[...new Set(groups)].join(', ')}`;
+    const action = status === 'REVOKED' ? 'encerrada' : 'suspensa';
+    return `; turma(s) da Curseduca ${action}(s): ${[...new Set(groups)].join(', ')}`;
   }
+
+  /** Devolve só o que esta mesma compra suspendeu. */
+  private async restoreCurseducaAccess(tx: Tx, purchase: CurseducaPurchase): Promise<void> {
+    await tx.accessGrant.updateMany({
+      where: {
+        memberId: purchase.memberId,
+        source: 'CURSEDUCA',
+        status: 'SUSPENDED',
+        statusReason: suspensionReason(purchase),
+      },
+      data: { status: 'ACTIVE', statusReason: null, statusChangedAt: new Date() },
+    });
+  }
+}
+
+interface CurseducaPurchase {
+  // Plataforma e número da compra.
+  key: string;
+  memberId: number;
+  productIds: number[];
+  purchasedAt?: Date;
+}
+
+const suspensionReason = (purchase: CurseducaPurchase) => `em atraso: ${purchase.key}`;
+
+/** A entrada na turma da Curseduca acontece logo depois da compra. */
+export function isSamePurchase(enteredAt: Date, purchasedAt: Date): boolean {
+  return enteredAt >= addDays(purchasedAt, -1) && enteredAt <= addDays(purchasedAt, 3);
+}
+
+/** A oferta comprada decide. Sem ela no cadastro, vale o produto inteiro. */
+export function pickRefs<T extends Pick<ProductExternalRef, 'externalId' | 'productId' | 'plan'>>(
+  refs: T[],
+  { source, offerIds, productIds }: Pick<PurchaseEvent, 'source' | 'offerIds' | 'productIds'>,
+): T[] {
+  // Sem isto, a oferta herdaria o acesso do produto a que pertence.
+  if (
+    source === 'HUBLA' &&
+    offerIds.length > 0 &&
+    offerIds.every((id) => HUBLA_OFFERS_WITHOUT_ACCESS.includes(id))
+  ) {
+    return [];
+  }
+  const byOffer = refs.filter((ref) => offerIds.includes(ref.externalId));
+  // Cadastro com nível (pro, elite) vale só para aquela oferta: uma oferta nova
+  // não pode herdar o nível da oferta principal do produto.
+  const found =
+    byOffer.length > 0
+      ? byOffer
+      : refs.filter((ref) => productIds.includes(ref.externalId) && ref.plan === null);
+  return [...new Map(found.map((ref) => [ref.productId, ref])).values()];
 }
 
 function isOutdated(grant: AccessGrant, event: PurchaseEvent): boolean {

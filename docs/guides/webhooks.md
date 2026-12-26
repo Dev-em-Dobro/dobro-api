@@ -27,6 +27,9 @@ Crie um webhook **novo**, sem mexer no da Comunidade Builders Club: cada um tem 
 | Assinatura ativada | libera |
 | Assinatura desativada | encerra |
 | Fatura reembolsada | encerra, inclusive a turma da Curseduca |
+| Parcelamento inteligente: em atraso | suspende, inclusive a turma da Curseduca |
+| Parcelamento inteligente: em andamento | devolve o acesso suspenso |
+| Parcelamento inteligente: concluído | devolve o acesso suspenso |
 
 4. Use o teste da regra. A resposta esperada é `200` com `"detail": "aviso de teste"`, sem criar aluno.
 
@@ -42,7 +45,7 @@ Em **Produtos → Integrações**, escolha o produto e abra **Webhook → Vendas
 
 ## Cadastrar uma oferta
 
-Inclua o código no produto, em `products.catalog.ts`, e rode `pnpm seed:products`. Na TMB, toda oferta nova precisa ser cadastrada, com `accessDays`: sem ele, o acesso não expira.
+Inclua o código no produto, em `products.catalog.ts`, e rode `pnpm seed:products`. Na TMB, toda oferta nova precisa ser cadastrada, com `accessDays`: sem ele, o acesso não expira. O nome (`label`) deve ser igual ao do painel, porque a importação do histórico acha a oferta por ele.
 
 Na Hubla, uma oferta nova do DevQuest já funciona. Se ela **não** deve liberar o produto, inclua o código em `HUBLA_OFFERS_WITHOUT_ACCESS`. É o caso do Backend Upgrade.
 

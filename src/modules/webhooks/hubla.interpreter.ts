@@ -35,6 +35,14 @@ const payloadSchema = z.object({
       })
       .nullish()
       .catch(undefined),
+    smartInstallment: z
+      .object({
+        subscriptionId: id,
+        status: text,
+        version: z.number().int().nullish().catch(undefined),
+      })
+      .nullish()
+      .catch(undefined),
     invoice: z
       .object({ subscriptionId: id, saleDate: text, payer: person })
       .nullish()
@@ -52,6 +60,12 @@ const SUBSCRIPTION_EVENTS = new Set([
   'customer.member_removed',
 ]);
 const REFUND_STATUSES = new Set(['refunded', 'chargeback']);
+// Criado, falhou e cancelado ficam de fora: quem encerra a compra é o aviso da assinatura.
+const INSTALLMENT_OVERDUE = new Map([
+  ['off_schedule', true],
+  ['on_schedule', false],
+  ['completed', false],
+]);
 
 export function interpretHubla(payload: unknown): Interpretation {
   const parsed = payloadSchema.safeParse(payload);
@@ -59,6 +73,7 @@ export function interpretHubla(payload: unknown): Interpretation {
   const { type, event } = parsed.data;
 
   if (type === 'invoice.refunded') return interpretRefund(event);
+  if (type.startsWith('smart_installment.')) return interpretInstallment(event);
   if (!SUBSCRIPTION_EVENTS.has(type)) return { ignored: `evento não tratado: ${type}` };
 
   const { subscription } = event;
@@ -80,6 +95,22 @@ export function interpretHubla(payload: unknown): Interpretation {
       version: subscription.version ?? undefined,
       purchasedAt: toDate(subscription.activatedAt),
       expiresAt: expiration(subscription),
+    },
+  };
+}
+
+function interpretInstallment({ smartInstallment }: HublaEvent): Interpretation {
+  if (!smartInstallment?.subscriptionId) return { ignored: 'parcelamento sem id da assinatura' };
+  const { status, version } = smartInstallment;
+  const overdue = INSTALLMENT_OVERDUE.get(status ?? '');
+  if (overdue === undefined) return { ignored: `parcelamento sem efeito no acesso: ${status}` };
+  return {
+    installment: {
+      source: 'HUBLA',
+      externalId: smartInstallment.subscriptionId,
+      overdue,
+      reason: `hubla:smart_installment.${status}`,
+      version: version ?? undefined,
     },
   };
 }

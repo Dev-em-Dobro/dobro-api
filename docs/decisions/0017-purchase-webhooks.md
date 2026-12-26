@@ -20,8 +20,8 @@ Da documentação da Hubla:
 2. **Na Hubla, a expiração vem do aviso.** Em pagamento único, é a data do aviso mais os `credits`, ou seja, o "Tempo de acesso ao produto" da oferta. Mudar o prazo lá não exige mudar nada aqui.
 3. **Assinatura recorrente fica sem data.** A renovação não reenvia os créditos, e uma data bloquearia quem está em dia. Quem encerra é o aviso de desativação.
 4. **Na TMB, a expiração vem do cadastro** (`accessDays` no catálogo), porque ela não informa prazo. Conta da primeira compra: regularizar um atraso não estende o acesso.
-5. **Inadimplência suspende; cancelamento, estorno e reembolso encerram.** O suspenso volta quando a TMB avisa que regularizou.
-6. **Reembolso também encerra o acesso que a compra deu na Curseduca.** Não há código em comum entre as duas, então ligamos pela data: turma em que o aluno entrou de 1 dia antes a 3 dias depois da compra. Se nenhuma bater, nada é removido e o registro fica com `CONFERIR`.
+5. **Inadimplência suspende; cancelamento, estorno e reembolso encerram.** Na TMB, o atraso vem no aviso da venda. Na Hubla, vem do "Parcelamento inteligente" (`smart_installment.*`), que tem contador próprio (`installment_version`). O acesso volta, com o prazo original, quando a plataforma avisa que regularizou. Na Hubla, só o aviso de parcelamento devolve: o da assinatura não sabe do atraso.
+6. **Suspender ou encerrar vale também para o acesso que a compra deu na Curseduca.** Sem isso, o aluno continuaria entrando pela turma importada. Não há código em comum entre as duas, então ligamos pela data: turma em que o aluno entrou de 1 dia antes a 3 dias depois da compra. Se nenhuma bater, nada é alterado e o registro fica com `CONFERIR`. A importação da Curseduca não desfaz uma suspensão.
 7. **Vale o e-mail digitado no checkout.** A conta Hubla pode ter outro e-mail, antigo.
 8. **Compra reativa aluno inativo**, e a importação da Curseduca não volta a bloqueá-lo.
 9. **Oferta fora do cadastro não libera nada** e fica registrada. No DevQuest, o cadastro é do produto, então oferta nova já funciona. A exceção é a lista `HUBLA_OFFERS_WITHOUT_ACCESS`, hoje só com o Backend Upgrade. Na TMB, cada oferta é cadastrada, porque o aviso não traz o produto. No Builders, é por oferta, porque é ela que define o nível. A Black Infinita libera os dois: Builders elite e DevQuest sem o acompanhamento.
@@ -47,7 +47,7 @@ Da documentação da Hubla:
 ### Neutras / a observar
 
 - **LGPD**: guardamos e-mail e nome do aluno e o id da compra. CPF, telefone, endereço e valores são descartados. `webhook_events` não tem dados pessoais.
-- O "Parcelamento inteligente" da Hubla em atraso não suspende o acesso. Se passar a ser usado, trate `smart_installment.*`.
+- Só o atraso **novo** suspende. Quem já estava em atraso no histórico fica como está ([ADR-0018](./0018-purchase-history.md)).
 
 ## Referências
 

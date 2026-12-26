@@ -82,6 +82,32 @@ describe('interpretHubla', () => {
   });
 
   it.each([
+    ['off_schedule', true],
+    ['on_schedule', false],
+    ['completed', false],
+  ])('parcelamento %s → atraso: %s', (status, overdue) => {
+    const payload = hubla(`smart_installment.${status}`, undefined, {
+      subscription: undefined,
+      smartInstallment: { id: 'parc-1', subscriptionId: 'assinatura-1', status, version: 4 },
+    });
+    expect(interpretHubla(payload)).toEqual({
+      installment: {
+        source: 'HUBLA',
+        externalId: 'assinatura-1',
+        overdue,
+        reason: `hubla:smart_installment.${status}`,
+        version: 4,
+      },
+    });
+  });
+
+  it.each(['created', 'aborted', 'canceled', 'novo'])('ignora parcelamento %s', (status) => {
+    const smartInstallment = { subscriptionId: 'assinatura-1', status };
+    const payload = hubla(`smart_installment.${status}`, undefined, { smartInstallment });
+    expect(interpretHubla(payload)).toHaveProperty('ignored');
+  });
+
+  it.each([
     ['evento sem efeito no acesso', hubla('invoice.created')],
     ['status que não existia', hubla('subscription.activated', { status: 'paused' })],
     ['corpo vazio', {}],

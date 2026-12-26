@@ -238,24 +238,26 @@ model ProductExternalRef {
 // Um acesso concedido: uma linha por compra/grupo, nunca uma por produto.
 // Assim o reembolso de uma compra não derruba o acesso vindo de outra.
 model AccessGrant {
-  id              Int          @id @default(autoincrement())
-  memberId        Int          @map("member_id")
-  productId       Int          @map("product_id")
-  source          AccessSource
+  id                 Int          @id @default(autoincrement())
+  memberId           Int          @map("member_id")
+  productId          Int          @map("product_id")
+  source             AccessSource
   // Identifica a compra na origem: assinatura, pedido, grupo etc.
-  externalId      String       @map("external_id")
-  plan            String?
-  status          AccessStatus @default(ACTIVE)
+  externalId         String       @map("external_id")
+  plan               String?
+  status             AccessStatus @default(ACTIVE)
   // Motivo do status atual (ex.: "invoice.refunded"), para suporte/auditoria.
-  statusReason    String?      @map("status_reason")
-  statusChangedAt DateTime     @default(now()) @map("status_changed_at")
-  startsAt        DateTime     @default(now()) @map("starts_at")
+  statusReason       String?      @map("status_reason")
+  statusChangedAt    DateTime     @default(now()) @map("status_changed_at")
+  startsAt           DateTime     @default(now()) @map("starts_at")
   // null = sem expiração (vitalício ou assinatura controlada por status).
-  expiresAt       DateTime?    @map("expires_at")
+  expiresAt          DateTime?    @map("expires_at")
   // Contador da plataforma, para descartar avisos que chegam fora de ordem.
-  sourceVersion   Int?         @map("source_version")
-  createdAt       DateTime     @default(now()) @map("created_at")
-  updatedAt       DateTime     @updatedAt @map("updated_at")
+  sourceVersion      Int?         @map("source_version")
+  // O mesmo para os avisos de parcelamento da Hubla, que têm contador próprio.
+  installmentVersion Int?         @map("installment_version")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
 
   member  Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
   // Restrict: apagar um produto não pode apagar o histórico de acessos.

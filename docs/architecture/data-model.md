@@ -236,6 +236,7 @@ Um acesso concedido: **uma linha por compra ou grupo**. UK em `(member_id, produ
 | `status_reason` / `status_changed_at` | string? / datetime | auditoria |
 | `starts_at` / `expires_at` | datetime / datetime? | `expires_at` nulo = sem expiração |
 | `source_version` | int? | contador da Hubla, para descartar avisos fora de ordem |
+| `installment_version` | int? | o mesmo, para os avisos de parcelamento da Hubla |
 
 A regra que decide se o aluno acessa um produto está em [`access.rules.ts`](../../src/common/access/access.rules.ts).
 

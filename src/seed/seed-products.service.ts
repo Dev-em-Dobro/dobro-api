@@ -97,11 +97,11 @@ export class SeedProductsService {
           });
           for (const source of ['HUBLA', 'TMB'] as const) {
             const offers = (source === 'HUBLA' ? product.hubla : product.tmb) ?? [];
-            for (const { id: externalId, plan = null, accessDays = null } of offers) {
+            for (const { id: externalId, plan = null, accessDays = null, label = null } of offers) {
               await tx.productExternalRef.upsert({
                 where: { source_externalId_productId: { source, externalId, productId } },
-                create: { source, externalId, productId, plan, accessDays },
-                update: { plan, accessDays },
+                create: { source, externalId, productId, plan, accessDays, label },
+                update: { plan, accessDays, label },
               });
             }
           }

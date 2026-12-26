@@ -105,7 +105,7 @@ export function compareAccess(
   return divergences;
 }
 
-function formatDate(date: Date | null): string {
+export function formatDate(date: Date | null): string {
   return date ? date.toISOString().slice(0, 10) : 'sem vencimento';
 }
 

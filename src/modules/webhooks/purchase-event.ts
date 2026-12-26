@@ -21,7 +21,18 @@ export interface PurchaseEvent {
   productIds: string[];
 }
 
-export type Interpretation = { event: PurchaseEvent } | { ignored: string };
+/** Situação das parcelas de uma compra. Só na Hubla: a TMB informa isso na própria venda. */
+export interface InstallmentEvent {
+  source: 'HUBLA';
+  externalId: string;
+  overdue: boolean;
+  reason: string;
+  // Contador do parcelamento, que não é o mesmo da assinatura.
+  version?: number;
+}
+
+export type Interpretation =
+  { event: PurchaseEvent } | { installment: InstallmentEvent } | { ignored: string };
 
 export function normalizeEmail(raw: string | null | undefined): string | undefined {
   const email = (raw ?? '').trim().toLowerCase();

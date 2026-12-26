@@ -40,7 +40,7 @@ export class WebhooksController {
 
   @Post('hubla')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Compras, reembolsos e fim de acesso da Hubla' })
+  @ApiOperation({ summary: 'Compras, atrasos, reembolsos e fim de acesso da Hubla' })
   async hubla(
     @Body() payload: unknown,
     @Headers('x-hubla-token') token?: string,
@@ -78,6 +78,9 @@ export class WebhooksController {
       let result: PurchaseResult;
       if ('ignored' in interpretation) {
         result = { applied: false, detail: interpretation.ignored };
+      } else if ('installment' in interpretation) {
+        externalId = interpretation.installment.externalId;
+        result = await this.purchases.applyInstallment(interpretation.installment);
       } else {
         externalId = interpretation.event.externalId;
         result = await this.purchases.apply(interpretation.event);

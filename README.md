@@ -87,6 +87,7 @@ dobro-api/
 | `pnpm seed:products` | Cria os produtos do catálogo e liga cursos e turmas |
 | `pnpm seed:members` | Importa alunos e acessos |
 | `pnpm audit:access` | Compara os acessos com a Curseduca (gera CSV em `reports/`) |
+| `pnpm import:history <pasta>` | Lê as compras antigas da Hubla e da TMB. Só grava com `--apply` |
 | `pnpm seed:members:dry-run` | Roda o seed de alunos sem gravar — útil para validar credenciais |
 | `pnpm seed:subtitles` | Importa legendas das aulas de vídeo (Curseduca + Panda) |
 | `pnpm seed:subtitles:dry-run` | Simula o sync de legendas sem gravar no banco |

@@ -4,6 +4,7 @@ import { EnvService } from '../config/env.service';
 import type { AccessGrant, Member, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
+import { HISTORY_REASON_PREFIX } from './history/history.types';
 import { CurseducaAccessLoader, CurseducaAccessSnapshot } from './curseduca-access.loader';
 import {
   consolidateMembers,
@@ -88,10 +89,18 @@ export class SeedMembersService {
     );
 
     // Quem tem compra fora da Curseduca não pode ser bloqueado pela situação de lá.
+    // O histórico não conta: é anterior, e o bloqueio pode ter vindo depois da compra.
     const otherAccess = new Set(
       (
         await this.prisma.accessGrant.findMany({
-          where: { source: { not: 'CURSEDUCA' }, status: 'ACTIVE' },
+          where: {
+            source: { not: 'CURSEDUCA' },
+            status: 'ACTIVE',
+            OR: [
+              { statusReason: null },
+              { NOT: { statusReason: { startsWith: HISTORY_REASON_PREFIX } } },
+            ],
+          },
           select: { memberId: true },
         })
       ).map((grant) => grant.memberId),
@@ -259,15 +268,18 @@ function grantChanges(
   current: AccessGrant,
   next: DesiredGrant,
 ): Prisma.AccessGrantUpdateInput | undefined {
+  // Suspenso por atraso na Hubla ou na TMB, o que a Curseduca não sabe.
+  const overdue = current.status === 'SUSPENDED' && next.status === 'ACTIVE';
+  const { status, statusReason } = overdue ? current : next;
   const data = {
-    status: next.status,
-    statusReason: next.statusReason,
+    status,
+    statusReason,
     startsAt: next.startsAt ?? current.startsAt,
     expiresAt: next.expiresAt,
     plan: next.plan,
   };
   if (!differs(current, data)) return undefined;
-  if (current.status === next.status) return data;
+  if (current.status === status) return data;
   return { ...data, statusChangedAt: next.statusChangedAt ?? new Date() };
 }
 

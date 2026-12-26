@@ -18,6 +18,7 @@ Cada seed tem sua versão `:dry-run` (não grava no banco, só loga estatística
 | Banco vazio, primeira carga de conteúdos | `pnpm seed` |
 | Banco vazio, primeira carga de alunos | `pnpm seed:products` e depois `pnpm seed:members` |
 | Conferir os acessos com a Curseduca | `pnpm audit:access` |
+| Trazer as compras antigas da Hubla e da TMB | `pnpm import:history <pasta>` |
 | Validar API key/integração sem gravar | `pnpm seed:dry-run` ou `pnpm seed:members:dry-run` |
 | Resincronizar após mudanças na Curseduca | `pnpm seed` / `pnpm seed:members` (idempotente) |
 | Importar legendas das aulas de vídeo | `pnpm seed:subtitles` (após `pnpm seed`) |
@@ -116,6 +117,34 @@ São dois CSVs em `reports/`, que abrem direto no Excel. **Contêm e-mails de al
 | `DATA_DIFERENTE` | os dois liberam, com vencimentos diferentes |
 
 `turmas-*.csv` mostra os produtos de cada turma e os cursos que os alunos dela perderiam ou ganhariam.
+
+## Histórico de compras (`pnpm import:history`)
+
+Traz as compras da Hubla e da TMB feitas antes dos webhooks. As regras estão no [ADR-0018](../decisions/0018-purchase-history.md).
+
+1. Exporte os arquivos para uma pasta **fora do repositório**: eles têm dados pessoais.
+   - **Hubla**: Vendas → Exportar faturas (`.xlsx`). O período máximo é de um ano; use quantos arquivos precisar.
+   - **TMB**: exportação de pedidos (`.csv`), sem filtro de período nem de produto.
+2. Rode `pnpm seed:products` e `pnpm seed:members`, para ter as ofertas e os alunos.
+3. Gere o relatório, que não grava nada: `pnpm import:history "C:/pasta"`.
+4. Confira os dois CSVs em `reports/` e, se estiver certo, grave: `pnpm import:history "C:/pasta" --apply`.
+
+Pode rodar de novo com arquivos mais novos: só muda o que ela mesma criou, nunca o que veio dos webhooks.
+
+`historico-ofertas` compara, por oferta, o prazo usado com o que a Curseduca deu. `historico-compras` lista o que merece conferência:
+
+| Situação | Significado | O que `--apply` faz |
+| -------- | ----------- | ------------------- |
+| `GANHA_PRAZO` | a compra vence depois da Curseduca | grava o prazo da compra |
+| `GANHA_ACESSO` | pagou e está sem acesso na Curseduca | libera |
+| `CONTA_NOVA` | pagou e não há aluno com esse e-mail | cria o aluno e libera |
+| `EM_ATRASO_COM_ACESSO` e `EM_ATRASO_SEM_ACESSO` | parcela em atraso | não muda o acesso; guarda o prazo da compra para quando regularizar |
+| `ENCERRADA_COM_ACESSO` | reembolsada ou cancelada, com a turma ainda ativa | nada |
+| `ALUNO_INATIVO` | pagou, mas está inativo na Curseduca | nada |
+| `SEM_CADASTRO` | oferta que não libera nenhum produto aqui | nada |
+| `MENSAL` | assinatura mensal: o arquivo não diz se continua ativa | nada |
+
+A coluna `outra_compra_valida` ajuda a separar quem reembolsou e comprou de novo.
 
 ## Idempotência
 

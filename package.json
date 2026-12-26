@@ -26,6 +26,7 @@
     "seed:products": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-products.ts",
     "seed:products:dry-run": "pnpm seed:products --dry-run",
     "audit:access": "ts-node --transpile-only -r tsconfig-paths/register src/seed/audit-access.ts",
+    "import:history": "ts-node --transpile-only -r tsconfig-paths/register src/seed/history/import-history.ts",
     "seed:subtitles": "ts-node --transpile-only -r tsconfig-paths/register src/seed/seed-subtitles.ts",
     "seed:subtitles:dry-run": "pnpm seed:subtitles --dry-run",
     "test": "jest"
@@ -62,6 +63,7 @@
     "globals": "^17.15.1",
     "jest": "^30.5.2",
     "prettier": "^3.10.3",
+    "read-excel-file": "9.3.28",
     "source-map-support": "^0.5.21",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
