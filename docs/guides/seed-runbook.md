@@ -174,6 +174,7 @@ Detalhes em [ADR-0006](../decisions/0006-seed-idempotent-upsert.md) e
 | `lessons` | número de upserts de aula |
 | `tags` | número de associações `LessonTag` (não tags distintas!) |
 | `orphanLessons` | aulas descartadas por terem `section.content.slug` ausente em `/api/reports/contents` |
+| `videosOnlyOnCurseduca` | aulas cujo vídeo ainda não foi copiado para o Panda ([ADR-0019](../decisions/0019-panda-videos.md)). Tem que ser 0 antes de cancelar a Curseduca |
 | `dryRun` | booleano: gravou no banco ou não |
 
 ## Falhas comuns

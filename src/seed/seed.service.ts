@@ -6,6 +6,7 @@ import type { CurseducaContent, CurseducaLesson } from '../integrations/curseduc
 import { PrismaService } from '../prisma/prisma.service';
 
 import { CourseModule, groupModules } from './course-order.rules';
+import { isOnlyOnCurseduca, lessonVideoFields } from './lesson-video.rules';
 
 interface SeedStats {
   courses: number;
@@ -13,6 +14,8 @@ interface SeedStats {
   lessons: number;
   tags: number;
   orphanLessons: number;
+  // Aulas cujo vídeo ainda não foi copiado para o Panda: param sem a Curseduca.
+  videosOnlyOnCurseduca: number;
   dryRun: boolean;
 }
 
@@ -50,8 +53,17 @@ export class SeedService {
       lessons: 0,
       tags: 0,
       orphanLessons: 0,
+      videosOnlyOnCurseduca: 0,
       dryRun,
     };
+
+    const onlyOnCurseduca = lessons.filter(isOnlyOnCurseduca);
+    stats.videosOnlyOnCurseduca = onlyOnCurseduca.length;
+    if (onlyOnCurseduca.length > 0) {
+      this.logger.warn(
+        `Aulas com vídeo só na Curseduca: ${onlyOnCurseduca.map((l) => l.id).join(', ')}`,
+      );
+    }
 
     for (const [courseSlug, modules] of grouped.entries()) {
       const cursedudaContent = contentBySlug.get(courseSlug);
@@ -174,9 +186,7 @@ export class SeedService {
             title: lesson.title,
             link: lesson.link,
             order: lesson.order ?? 0,
-            typeId: lesson.type?.id,
-            typeIdentifier: lesson.type?.identifier,
-            filePath: lesson.filePath,
+            ...lessonVideoFields(lesson),
             isQuizEnabled: lesson.quizConfig?.isEnableRanking ?? false,
             quizBlockDate: lesson.quizConfig?.dateBlockQuiz
               ? new Date(lesson.quizConfig.dateBlockQuiz)

@@ -81,3 +81,4 @@ Cada item abaixo está detalhado em um ADR — veja [`decisions/`](./decisions/)
 | 16 | Importação temporária dos acessos da Curseduca | [0016](./decisions/0016-curseduca-access-import.md) |
 | 17 | Webhooks de compra da Hubla e da TMB | [0017](./decisions/0017-purchase-webhooks.md) |
 | 18 | Histórico de compras da Hubla e da TMB | [0018](./decisions/0018-purchase-history.md) |
+| 19 | Vídeos da Curseduca copiados para o Panda | [0019](./decisions/0019-panda-videos.md) |
