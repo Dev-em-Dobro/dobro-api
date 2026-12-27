@@ -13,9 +13,9 @@ Todos os endpoints (exceto `/health`) exigem o header **`x-api-key: <chave>`** �
 | GET | `/api/v1/health` | Healthcheck (público) |
 | GET | `/api/v1/courses` | Lista paginada de cursos |
 | GET | `/api/v1/courses/:slug` | Detalhes de um curso (sem aninhar) |
-| GET | `/api/v1/courses/:slug/tree` | Curso + módulos + aulas aninhados (heavy) |
+| GET | `/api/v1/courses/:slug/tree` | Curso + módulos + aulas aninhados (heavy). Aula com `isPublished: false` é rascunho: não mostre ao aluno |
 | GET | `/api/v1/courses/:slug/modules` | Módulos de um curso (com `lessonsCount`) |
-| GET | `/api/v1/lessons/:id` | Detalhes de uma aula |
+| GET | `/api/v1/lessons/:id` | Detalhes de uma aula, com o texto em HTML (`content`) e os materiais (`materials`) |
 | GET | `/api/v1/lessons/:id/subtitles` | Legendas/transcrições persistidas da aula |
 | GET | `/api/v1/members` | Lista paginada de alunos (busca opcional por `?search=`) |
 | GET | `/api/v1/members/by-email/:email` | Detalhes de um aluno pelo email |

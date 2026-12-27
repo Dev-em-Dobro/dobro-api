@@ -2,10 +2,21 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { EnvService } from '../config/env.service';
 import { CurseducaService } from '../integrations/curseduca/curseduca.service';
-import type { CurseducaContent, CurseducaLesson } from '../integrations/curseduca/curseduca.types';
+import type {
+  CurseducaContent,
+  CurseducaCourseView,
+  CurseducaLesson,
+} from '../integrations/curseduca/curseduca.types';
 import { PrismaService } from '../prisma/prisma.service';
 
 import { CourseModule, groupModules } from './course-order.rules';
+import {
+  LessonContent,
+  TEXT_LESSON,
+  filesOnCurseduca,
+  isSameContent,
+  publishedContents,
+} from './lesson-content.rules';
 import { isOnlyOnCurseduca, lessonVideoFields } from './lesson-video.rules';
 
 interface SeedStats {
@@ -16,7 +27,17 @@ interface SeedStats {
   orphanLessons: number;
   // Aulas cujo vídeo ainda não foi copiado para o Panda: param sem a Curseduca.
   videosOnlyOnCurseduca: number;
+  // Aulas com texto, materiais ou situação diferentes do que está no banco.
+  contentsChanged: number;
+  // Materiais e imagens ainda guardados na Curseduca: param sem ela.
+  filesOnlyOnCurseduca: number;
   dryRun: boolean;
+}
+
+function chunks<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+    items.slice(i * size, (i + 1) * size),
+  );
 }
 
 @Injectable()
@@ -46,6 +67,9 @@ export class SeedService {
       contentBySlug.set(content.slug, content);
     }
 
+    // Lido antes de gravar: se a Curseduca falhar aqui, nada muda no banco.
+    const published = await this.loadPublishedContents(contents);
+
     const grouped = this.groupLessonsByCourseAndModule(lessons);
     const stats: SeedStats = {
       courses: 0,
@@ -54,6 +78,8 @@ export class SeedService {
       tags: 0,
       orphanLessons: 0,
       videosOnlyOnCurseduca: 0,
+      contentsChanged: 0,
+      filesOnlyOnCurseduca: 0,
       dryRun,
     };
 
@@ -92,10 +118,114 @@ export class SeedService {
       await this.persistCourse(cursedudaContent, modules, stats);
     }
 
+    stats.filesOnlyOnCurseduca = filesOnCurseduca([...published.values()]).size;
+    stats.contentsChanged = await this.syncContents(published, dryRun);
+
     this.logger.log(
       `Seed finalizado — cursos=${stats.courses}, modulos=${stats.modules}, aulas=${stats.lessons}, tags=${stats.tags}, orfãs=${stats.orphanLessons}`,
     );
     return stats;
+  }
+
+  private async loadPublishedContents(
+    contents: CurseducaContent[],
+  ): Promise<Map<number, LessonContent>> {
+    const published = new Map<number, LessonContent>();
+    for (const batch of chunks(contents, 4)) {
+      const views = await Promise.all(batch.map(({ id }) => this.curseduca.getCourseView(id)));
+      for (const view of views) {
+        const mainTexts = await this.loadMainTexts(view);
+        for (const [id, content] of publishedContents(view, mainTexts)) published.set(id, content);
+      }
+    }
+
+    const partial = [...published].filter(([, { isTextPartial }]) => isTextPartial);
+    if (partial.length > 0) {
+      const ids = partial.map(([id]) => id).join(', ');
+      this.logger.warn(`Aulas de texto que a chave da Curseduca não pode ler: ${ids}`);
+    }
+    return published;
+  }
+
+  private async loadMainTexts(
+    view: CurseducaCourseView,
+  ): Promise<Map<number, string | null | undefined>> {
+    const lessons = view.modules
+      .flatMap((m) => m.lessons ?? [])
+      .filter(({ type }) => type === TEXT_LESSON);
+    const texts = new Map<number, string | null | undefined>();
+    for (const batch of chunks(lessons, 5)) {
+      const read = batch.map(async ({ id, uuid }) =>
+        texts.set(id, await this.curseduca.getLessonText(uuid)),
+      );
+      await Promise.all(read);
+    }
+    return texts;
+  }
+
+  /** Grava só o que mudou: são quase 2 mil aulas, e quase nenhuma muda de uma semana para outra. */
+  private async syncContents(
+    published: Map<number, LessonContent>,
+    dryRun: boolean,
+  ): Promise<number> {
+    const lessons = await this.prisma.lesson.findMany({
+      select: {
+        id: true,
+        curseducaId: true,
+        content: true,
+        isPublished: true,
+        materials: { orderBy: { order: 'asc' }, select: { title: true, url: true } },
+        module: { select: { courseId: true } },
+      },
+    });
+
+    // Curso que voltou sem nenhuma aula parece falha da Curseduca. Não escondemos tudo por isso.
+    const coursesWithLessons = new Set(
+      lessons.filter((l) => published.has(l.curseducaId)).map((l) => l.module.courseId),
+    );
+    const doubtful = lessons.filter((l) => !coursesWithLessons.has(l.module.courseId));
+    if (doubtful.length > 0) {
+      const ids = new Set(doubtful.map((l) => l.module.courseId));
+      this.logger.warn(
+        `Cursos sem nenhuma aula publicada, mantidos como estão: ${[...ids].join(', ')}`,
+      );
+    }
+
+    type Change = { id: number; next: LessonContent | null };
+    const changes = lessons.flatMap((lesson): Change[] => {
+      if (!coursesWithLessons.has(lesson.module.courseId)) return [];
+      const read = published.get(lesson.curseducaId);
+      const next = read?.isTextPartial
+        ? { ...read, content: lesson.content ?? read.content }
+        : read;
+      // Virou rascunho: esconde, mas guarda o texto e os materiais.
+      if (!next) return lesson.isPublished ? [{ id: lesson.id, next: null }] : [];
+      return lesson.isPublished && isSameContent(lesson, next) ? [] : [{ id: lesson.id, next }];
+    });
+    if (dryRun) return changes.length;
+
+    for (const batch of chunks(changes, 5)) {
+      await Promise.all(batch.map(({ id, next }) => this.persistContent(id, next)));
+    }
+    return changes.length;
+  }
+
+  private async persistContent(lessonId: number, next: LessonContent | null): Promise<void> {
+    if (!next) {
+      await this.prisma.lesson.update({ where: { id: lessonId }, data: { isPublished: false } });
+      return;
+    }
+    await this.prisma.lesson.update({
+      where: { id: lessonId },
+      data: {
+        isPublished: true,
+        content: next.content,
+        materials: {
+          deleteMany: {},
+          createMany: { data: next.materials.map((m, order) => ({ ...m, order })) },
+        },
+      },
+    });
   }
 
   private groupLessonsByCourseAndModule(lessons: CurseducaLesson[]): Map<string, CourseModule[]> {

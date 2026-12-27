@@ -26,6 +26,9 @@ export class LessonInTreeDto {
 
   @ApiPropertyOptional()
   filePath?: string | null;
+
+  @ApiProperty({ description: 'false = rascunho: não mostre ao aluno' })
+  isPublished!: boolean;
 }
 
 export class ModuleInTreeDto {

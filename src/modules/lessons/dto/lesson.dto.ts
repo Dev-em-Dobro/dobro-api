@@ -22,6 +22,14 @@ class LessonCourseRefDto {
   slug?: string | null;
 }
 
+class LessonMaterialDto {
+  @ApiProperty({ example: 'Código da aula' })
+  title!: string;
+
+  @ApiProperty({ example: 'https://...' })
+  url!: string;
+}
+
 export class LessonDto {
   @ApiProperty()
   id!: number;
@@ -55,6 +63,15 @@ export class LessonDto {
 
   @ApiPropertyOptional()
   createdAtCurseduca?: Date | null;
+
+  @ApiProperty({ description: 'false = rascunho: não mostre ao aluno' })
+  isPublished!: boolean;
+
+  @ApiPropertyOptional({ description: 'Texto da aula em HTML. Limpe antes de exibir.' })
+  content?: string | null;
+
+  @ApiProperty({ type: [LessonMaterialDto] })
+  materials!: LessonMaterialDto[];
 
   @ApiProperty({ type: LessonModuleRefDto })
   module!: LessonModuleRefDto;

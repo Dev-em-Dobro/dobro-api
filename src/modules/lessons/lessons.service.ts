@@ -12,6 +12,7 @@ export class LessonsService {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id },
       include: {
+        materials: { orderBy: { order: 'asc' }, select: { title: true, url: true } },
         module: {
           select: {
             id: true,
