@@ -20,6 +20,20 @@ export function isGrantInEffect(grant: GrantForAccess, now: Date): boolean {
 }
 
 /**
+ * O Builders Club tem plataforma própria. Se ela já respondeu sobre o aluno, a
+ * resposta vale mais que as compras registradas aqui: foi lá que o acesso foi
+ * liberado à mão, encerrado ou mudou de nível.
+ */
+export function withBuildersClubAnswer<T extends Pick<AccessGrant, 'productId' | 'source'>>(
+  grants: T[],
+): T[] {
+  const answered = new Set(
+    grants.filter((g) => g.source === 'BUILDERS_CLUB').map((g) => g.productId),
+  );
+  return grants.filter((g) => g.source === 'BUILDERS_CLUB' || !answered.has(g.productId));
+}
+
+/**
  * Produtos que o aluno pode acessar agora.
  *
  * Basta um acesso valendo para liberar o produto. Havendo mais de um, vale a

@@ -176,6 +176,7 @@ Lookup direto (não precisa URL-encode em emails normais). Email é normalizado 
 
 - Com mais de uma turma valendo, `expiresAt` do produto é a data mais distante.
 - Aluno inativo ou com tudo vencido recebe `200` com `hasAccess: false`. `404` significa que o aluno não existe.
+- O `builders-club` é consultado na plataforma dele ([ADR-0021](../decisions/0021-builders-club-membership.md)). `503` só acontece quando ela não responde e o e-mail não está cadastrado aqui: tente de novo, não trate como "não é aluno".
 - Use `hasAccess` para liberar ou bloquear. Não recalcule pela data.
 - `courses` vem na ordem da vitrine da Curseduca. `section` é o título da seção (`null` = fora da vitrine).
 

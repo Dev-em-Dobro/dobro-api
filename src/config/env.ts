@@ -32,6 +32,13 @@ export const envSchema = z.object({
   HUBLA_WEBHOOK_TOKEN: z.string().optional(),
   TMB_WEBHOOK_TOKEN: z.string().optional(),
 
+  // Comunidade Builders Club — diz quem é membro. Sem a chave, vale só o que há no banco.
+  BUILDERS_CLUB_API_URL: z
+    .string()
+    .url()
+    .default('https://comunidade-builders-club.devemdobro.com'),
+  BUILDERS_CLUB_API_KEY: z.string().optional(),
+
   DRY_RUN: z
     .union([z.string(), z.boolean()])
     .optional()

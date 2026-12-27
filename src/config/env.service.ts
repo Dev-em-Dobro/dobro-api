@@ -55,6 +55,14 @@ export class EnvService {
     return this.get('TMB_WEBHOOK_TOKEN');
   }
 
+  get buildersClubApiUrl(): string {
+    return this.get('BUILDERS_CLUB_API_URL');
+  }
+
+  get buildersClubApiKey(): string | undefined {
+    return this.get('BUILDERS_CLUB_API_KEY');
+  }
+
   get dryRun(): boolean {
     return this.get('DRY_RUN') ?? false;
   }

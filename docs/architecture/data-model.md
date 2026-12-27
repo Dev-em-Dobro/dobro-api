@@ -235,7 +235,7 @@ Traduz o código de cada plataforma (grupo, oferta, code) para um produto. UK em
 
 | Campo | Tipo | Notas |
 | ----- | ---- | ----- |
-| `source` | enum | `CURSEDUCA`, `HUBLA`, `TMB`, `TICTO`, `HOTMART`, `PRINCIPIA`, `MANUAL` |
+| `source` | enum | `CURSEDUCA`, `HUBLA`, `TMB`, `TICTO`, `HOTMART`, `PRINCIPIA`, `MANUAL`, `BUILDERS_CLUB` (resposta da plataforma dele, [ADR-0021](../decisions/0021-builders-club-membership.md)) |
 | `external_id` | string | id na plataforma de origem |
 | `plan` | string? | nível dentro do produto, ex.: `pro`, `elite` |
 | `access_days` | int? | prazo em dias, para plataformas que não informam o fim do acesso (TMB) |

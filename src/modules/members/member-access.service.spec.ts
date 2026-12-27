@@ -1,5 +1,6 @@
 import type { PrismaService } from '../../prisma/prisma.service';
 
+import type { BuildersAccessService } from './builders-access.service';
 import { MemberAccessService } from './member-access.service';
 
 const PAST = new Date('2020-01-01');
@@ -15,7 +16,7 @@ const grant = (externalId: string, expiresAt: Date | null) => ({
   expiresAt,
 });
 
-function setup(member: object | null) {
+function setup(member: object | null, buildersAnswered = true) {
   const product = (id: number, slug: string) => ({
     id,
     slug,
@@ -30,7 +31,9 @@ function setup(member: object | null) {
     .mockResolvedValue([product(1, 'builders-club'), product(2, 'devquest')]);
   const findUnique = jest.fn().mockResolvedValue(member);
   const prisma = { member: { findUnique }, product: { findMany } } as unknown as PrismaService;
-  return { service: new MemberAccessService(prisma), findMany, findUnique };
+  const refresh = jest.fn().mockResolvedValue(buildersAnswered);
+  const builders = { refresh } as unknown as BuildersAccessService;
+  return { service: new MemberAccessService(prisma, builders), findMany, findUnique };
 }
 
 describe('MemberAccessService', () => {
@@ -65,6 +68,32 @@ describe('MemberAccessService', () => {
       [false, 0],
       [false, 0],
     ]);
+  });
+
+  it('a resposta do Builders vale mais que a compra registrada aqui', async () => {
+    const purchase = { ...grant('compra', null), productId: 1, source: 'HUBLA', plan: 'pro' };
+    const answer = { ...purchase, externalId: 'membership', source: 'BUILDERS_CLUB' };
+    const builders = async (accessGrants: object[]) =>
+      (await setup({ ...member, accessGrants }).service.getByEmail(member.email)).products[0];
+
+    expect(await builders([purchase])).toMatchObject({ hasAccess: true, plans: ['pro'] });
+    expect(await builders([purchase, { ...answer, status: 'REVOKED' }])).toMatchObject({
+      hasAccess: false,
+      grants: [],
+    });
+    const elite = await builders([purchase, { ...answer, plan: 'elite' }]);
+    expect(elite).toMatchObject({ hasAccess: true, plans: ['elite'] });
+  });
+
+  it('com o Builders fora do ar, vale o que está gravado', async () => {
+    const accessGrants = [{ ...grant('membership', null), productId: 1, source: 'BUILDERS_CLUB' }];
+    const { service } = setup({ ...member, accessGrants }, false);
+    expect((await service.getByEmail(member.email)).products[0].hasAccess).toBe(true);
+  });
+
+  it('sem cadastro e sem resposta do Builders, não afirma que o aluno não existe', async () => {
+    const promise = setup(null, false).service.getByEmail('x@example.com');
+    await expect(promise).rejects.toMatchObject({ status: 503 });
   });
 
   it('responde 404 quando o aluno não existe', async () => {

@@ -38,6 +38,7 @@ Esta pasta concentra toda a documentação de projeto, arquitetura e decisões t
 - [ADR-0018 — Histórico de compras](./decisions/0018-purchase-history.md)
 - [ADR-0019 — Vídeos copiados para o Panda](./decisions/0019-panda-videos.md)
 - [ADR-0020 — Texto, materiais e rascunhos das aulas](./decisions/0020-lesson-content.md)
+- [ADR-0021 — Quem é membro do Builders Club](./decisions/0021-builders-club-membership.md)
 - [Guia dos webhooks](./guides/webhooks.md)
 
 ### Guias práticos

@@ -46,6 +46,7 @@ Opcionais (com defaults):
 | `CURSEDUCA_PAGE_SIZE` | `100` |
 | `DRY_RUN` | `false` |
 | `HUBLA_WEBHOOK_TOKEN` / `TMB_WEBHOOK_TOKEN` | opcionais; sem elas, os webhooks respondem 503 ([guia](./webhooks.md)) |
+| `BUILDERS_CLUB_API_URL` / `BUILDERS_CLUB_API_KEY` | opcionais; sem a chave, o acesso ao Builders Club vem só das compras registradas ([ADR-0021](../decisions/0021-builders-club-membership.md)) |
 
 A validação é feita por Zod ([ADR-0005](../decisions/0005-env-validation-zod.md)) — se algo estiver faltando ou inválido, qualquer comando do projeto **aborta imediatamente** com mensagem clara.
 

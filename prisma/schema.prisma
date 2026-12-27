@@ -161,6 +161,8 @@ enum AccessSource {
   HOTMART
   PRINCIPIA
   MANUAL
+  // Resposta da Comunidade Builders Club, que tem base própria.
+  BUILDERS_CLUB
 }
 
 // ACTIVE    — liberado (ainda depende de startsAt/expiresAt)
