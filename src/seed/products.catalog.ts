@@ -167,11 +167,14 @@ const AI_FOR_DEVS_2 = 'curso-ia-para-devs-copia-2025-09-02-10-53-14';
 const EBOOK_VSCODE = 'ebook-como-masterizar-e-ser-mais-produtivo-no-vs-code';
 const EBOOK_CAREER = 'ebook-como-se-destacar-no-mercado-de-trabalho';
 
+export const BUILDERS_CLUB_SLUG = 'builders-club';
+
 // A ordem daqui é a ordem dos cards: a mesma das seções da vitrine da Curseduca.
 export const PRODUCT_CATALOG: CatalogProduct[] = [
   {
-    // Tem plataforma própria. O acesso vem só das compras na Hubla e na TMB.
-    slug: 'builders-club',
+    // Tem plataforma própria, e é ela quem diz quem é membro (ADR-0021).
+    // As compras na Hubla e na TMB valem enquanto ela ainda não respondeu.
+    slug: BUILDERS_CLUB_SLUG,
     name: 'Builders Club',
     listed: true,
     salesUrl: 'https://builders-club.devemdobro.com/',

@@ -74,14 +74,33 @@ model Lesson {
   updatedAt          DateTime       @updatedAt @map("updated_at")
   videoProvider      VideoProvider? @map("video_provider")
   videoExternalId    String?        @map("video_external_id")
+  /// Texto da aula, em HTML. Quem exibe precisa limpar antes.
+  content            String?        @db.Text
+  /// false = rascunho na Curseduca: o aluno não pode ver.
+  isPublished        Boolean        @default(true) @map("is_published")
 
   module    Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   tags      LessonTag[]
   subtitles LessonSubtitle[]
+  materials LessonMaterial[]
 
   @@index([moduleId])
   @@index([videoProvider])
   @@map("lessons")
+}
+
+/// Arquivo ou link que acompanha a aula.
+model LessonMaterial {
+  id       Int    @id @default(autoincrement())
+  lessonId Int    @map("lesson_id")
+  title    String
+  url      String
+  order    Int
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, order])
+  @@map("lesson_materials")
 }
 
 model LessonSubtitle {
@@ -142,6 +161,8 @@ enum AccessSource {
   HOTMART
   PRINCIPIA
   MANUAL
+  // Resposta da Comunidade Builders Club, que tem base própria.
+  BUILDERS_CLUB
 }
 
 // ACTIVE    — liberado (ainda depende de startsAt/expiresAt)

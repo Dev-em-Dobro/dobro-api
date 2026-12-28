@@ -13,9 +13,9 @@ Todos os endpoints (exceto `/health`) exigem o header **`x-api-key: <chave>`** �
 | GET | `/api/v1/health` | Healthcheck (público) |
 | GET | `/api/v1/courses` | Lista paginada de cursos |
 | GET | `/api/v1/courses/:slug` | Detalhes de um curso (sem aninhar) |
-| GET | `/api/v1/courses/:slug/tree` | Curso + módulos + aulas aninhados (heavy) |
+| GET | `/api/v1/courses/:slug/tree` | Curso + módulos + aulas aninhados (heavy). Aula com `isPublished: false` é rascunho: não mostre ao aluno |
 | GET | `/api/v1/courses/:slug/modules` | Módulos de um curso (com `lessonsCount`) |
-| GET | `/api/v1/lessons/:id` | Detalhes de uma aula |
+| GET | `/api/v1/lessons/:id` | Detalhes de uma aula, com o texto em HTML (`content`) e os materiais (`materials`) |
 | GET | `/api/v1/lessons/:id/subtitles` | Legendas/transcrições persistidas da aula |
 | GET | `/api/v1/members` | Lista paginada de alunos (busca opcional por `?search=`) |
 | GET | `/api/v1/members/by-email/:email` | Detalhes de um aluno pelo email |
@@ -176,6 +176,7 @@ Lookup direto (não precisa URL-encode em emails normais). Email é normalizado 
 
 - Com mais de uma turma valendo, `expiresAt` do produto é a data mais distante.
 - Aluno inativo ou com tudo vencido recebe `200` com `hasAccess: false`. `404` significa que o aluno não existe.
+- O `builders-club` é consultado na plataforma dele ([ADR-0021](../decisions/0021-builders-club-membership.md)). `503` só acontece quando ela não responde e o e-mail não está cadastrado aqui: tente de novo, não trate como "não é aluno".
 - Use `hasAccess` para liberar ou bloquear. Não recalcule pela data.
 - `courses` vem na ordem da vitrine da Curseduca. `section` é o título da seção (`null` = fora da vitrine).
 

@@ -102,6 +102,20 @@ export interface CurseducaLesson {
   tags: CurseducaLessonTag[];
 }
 
+// GET /contents/:id/modules: o curso como o aluno vê. Só traz aula publicada, com a
+// descrição e os materiais (lessonComplementary).
+export interface CurseducaCourseView {
+  modules: Array<{
+    lessons?: Array<{
+      id: number;
+      uuid: string;
+      type: number;
+      description: string | null;
+      lessonComplementary?: Array<{ title: string | null; path: string | null }>;
+    }>;
+  }>;
+}
+
 // GET /showcases: a vitrine que o aluno vê, com os cursos separados em seções.
 export interface CurseducaShowcase {
   content: Array<{

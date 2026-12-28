@@ -156,6 +156,19 @@ Representa uma **aula** individual.
 | `created_at_curseduca` | datetime? | `Lesson.createdAt` | |
 | `video_provider` | enum? | detectado no sync de legendas | `PANDA`, `CURSEDUCA`, `UNKNOWN` |
 | `video_external_id` | string? | UUID do vídeo no provedor | |
+| `content` | text? | `description` em `/contents/:id/modules` | HTML; limpe antes de exibir |
+| `is_published` | bool | aula aparece em `/contents/:id/modules` | `false` = rascunho |
+
+### `LessonMaterial` (`lesson_materials`)
+
+Arquivo ou link que acompanha a aula ([ADR-0020](../decisions/0020-lesson-content.md)).
+
+| Campo | Tipo | Origem | Notas |
+| ----- | ---- | ------ | ----- |
+| `lesson_id` | int (FK) | `Lesson.id` | |
+| `title` | string | `lessonComplementary[].title` | |
+| `url` | string | `lessonComplementary[].path` | |
+| `order` | int | posição na lista | UK com `lesson_id` |
 
 ### `LessonSubtitle` (`lesson_subtitles`)
 
@@ -222,7 +235,7 @@ Traduz o código de cada plataforma (grupo, oferta, code) para um produto. UK em
 
 | Campo | Tipo | Notas |
 | ----- | ---- | ----- |
-| `source` | enum | `CURSEDUCA`, `HUBLA`, `TMB`, `TICTO`, `HOTMART`, `PRINCIPIA`, `MANUAL` |
+| `source` | enum | `CURSEDUCA`, `HUBLA`, `TMB`, `TICTO`, `HOTMART`, `PRINCIPIA`, `MANUAL`, `BUILDERS_CLUB` (resposta da plataforma dele, [ADR-0021](../decisions/0021-builders-club-membership.md)) |
 | `external_id` | string | id na plataforma de origem |
 | `plan` | string? | nível dentro do produto, ex.: `pro`, `elite` |
 | `access_days` | int? | prazo em dias, para plataformas que não informam o fim do acesso (TMB) |

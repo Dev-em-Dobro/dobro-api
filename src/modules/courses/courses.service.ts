@@ -57,6 +57,7 @@ export class CoursesService {
                 typeIdentifier: true,
                 isQuizEnabled: true,
                 filePath: true,
+                isPublished: true,
               },
             },
           },

@@ -4,7 +4,7 @@ Os seeds copiam dados da Curseduca para a dobro-api. Rode **conteúdos → produ
 
 | Seed | Comando | O que importa | Frequência |
 | ---- | ------- | ------------- | ---------- |
-| Conteúdos | `pnpm seed` | `courses`, `modules`, `lessons`, `tags` | semanal (cron) |
+| Conteúdos | `pnpm seed` | `courses`, `modules`, `lessons` (com texto), `lesson_materials`, `tags` | semanal (cron) |
 | Produtos | `pnpm seed:products` | `products`, `product_courses`, `product_external_refs` | manual |
 | Alunos e acessos | `pnpm seed:members` | `members`, `access_grants` | manual |
 | Legendas | `pnpm seed:subtitles` | `lesson_subtitles` (Curseduca + Panda) | manual |
@@ -62,7 +62,8 @@ flowchart TB
     G --> H[COMMIT]
     H --> I{Mais cursos?}
     I -- sim --> F
-    I -- não --> J[Loga stats e fecha contexto]
+    I -- não --> K[Grava texto, materiais e rascunho das aulas que mudaram]
+    K --> J[Loga stats e fecha contexto]
 ```
 
 ### Output esperado
@@ -175,6 +176,8 @@ Detalhes em [ADR-0006](../decisions/0006-seed-idempotent-upsert.md) e
 | `tags` | número de associações `LessonTag` (não tags distintas!) |
 | `orphanLessons` | aulas descartadas por terem `section.content.slug` ausente em `/api/reports/contents` |
 | `videosOnlyOnCurseduca` | aulas cujo vídeo ainda não foi copiado para o Panda ([ADR-0019](../decisions/0019-panda-videos.md)). Tem que ser 0 antes de cancelar a Curseduca |
+| `contentsChanged` | aulas com texto, materiais ou publicação diferentes do banco ([ADR-0020](../decisions/0020-lesson-content.md)) |
+| `filesOnlyOnCurseduca` | arquivos e imagens das aulas ainda guardados na Curseduca. Tem que ser 0 antes de cancelar |
 | `dryRun` | booleano: gravou no banco ou não |
 
 ## Falhas comuns

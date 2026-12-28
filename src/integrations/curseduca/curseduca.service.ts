@@ -5,6 +5,7 @@ import { EnvService } from '../../config/env.service';
 
 import type {
   CurseducaContent,
+  CurseducaCourseView,
   CurseducaGroup,
   CurseducaGroupDetails,
   CurseducaGroupMember,
@@ -76,6 +77,30 @@ export class CurseducaService {
 
   async listAllLessons(): Promise<CurseducaLesson[]> {
     return this.paginate<CurseducaLesson>(this.http, '/api/reports/lessons');
+  }
+
+  async getCourseView(contentId: number): Promise<CurseducaCourseView> {
+    const { data } = await this.http.get<CurseducaCourseView>(`/contents/${contentId}/modules`);
+    return data;
+  }
+
+  /**
+   * Texto principal de uma aula de texto, que ocupa o lugar do vídeo.
+   * null = a aula não tem. undefined = a Curseduca não deixou ler.
+   */
+  async getLessonText(uuid: string): Promise<string | null | undefined> {
+    try {
+      const { data } = await this.http.get<{ text?: { html?: string | null } | null }>(
+        `/bff/aulas/${uuid}/watch`,
+      );
+      return data.text?.html ?? null;
+    } catch (error) {
+      const reason = isAxiosError<{ name?: string }>(error) ? error.response?.data?.name : null;
+      if (reason === 'LessonNotConfigured') return null;
+      // O dono da chave precisa estar matriculado no curso.
+      if (reason === 'EnrollmentNotFound') return undefined;
+      throw error;
+    }
   }
 
   async getShowcase(): Promise<CurseducaShowcase> {
